@@ -38,6 +38,12 @@ type ScrapeResult struct {
 	selectorErr  error
 }
 
+// scrapeLogOf is the log of the scrape an answer names in its headers, as a HEAD answer or a proxified one does:
+// the uuid (X-Scrapfly-Log) and the dashboard URL of the log (X-Scrapfly-Log-Url).
+func scrapeLogOf(header http.Header) (uuid, logURL string) {
+	return header.Get("X-Scrapfly-Log"), header.Get("X-Scrapfly-Log-Url")
+}
+
 // Selector provides a goquery document for parsing HTML content.
 //
 // The selector is lazy-loaded and cached using sync.Once, making it safe

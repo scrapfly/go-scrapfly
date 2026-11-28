@@ -97,7 +97,7 @@ func fetchWithRetry(client *http.Client, req *http.Request, retries int, delay t
 
 		if resp.StatusCode >= 500 && resp.StatusCode < 600 {
 			resp.Body.Close() // Close body to prevent resource leaks
-			lastErr = &APIError{Message: "server error", HTTPStatusCode: resp.StatusCode}
+			lastErr = (&APIError{Message: "server error", HTTPStatusCode: resp.StatusCode}).withScrapeLog(resp.Header)
 			DefaultLogger.Debug("request failed with status", resp.StatusCode, "retrying...")
 			continue
 		}

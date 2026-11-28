@@ -3,6 +3,7 @@ package scrapfly
 import (
 	"errors"
 	"fmt"
+	"net/http"
 )
 
 // Sentinel errors for the Scrapfly client.
@@ -127,6 +128,18 @@ type APIError struct {
 	RetryAfterMs int
 	// Hint provides additional context or suggestions for resolving the error.
 	Hint string
+}
+
+// withScrapeLog puts the log a failed scrape's answer names in its headers where a caller reads it from any
+// scrape error: APIResponse.UUID and APIResponse.Result.LogURL. An error that holds the answer's envelope keeps it,
+// and an answer that names no scrape (X-Scrapfly-Log), such as a screenshot's, leaves the error as it is.
+func (e *APIError) withScrapeLog(header http.Header) *APIError {
+	uuid, logURL := scrapeLogOf(header)
+	if e.APIResponse == nil && uuid != "" {
+		e.APIResponse = &ScrapeResult{UUID: uuid, Result: ResultData{LogURL: logURL}}
+	}
+
+	return e
 }
 
 // Error implements the error interface.

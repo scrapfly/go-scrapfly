@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/tls"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -251,7 +252,12 @@ func (c *Client) Scrape(config *ScrapeConfig) (*ScrapeResult, error) {
 		return nil, fmt.Errorf("failed to read response body: %w", err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		return nil, c.handleAPIErrorResponse(resp, bodyBytes)
+		err := c.handleAPIErrorResponse(resp, bodyBytes)
+		var apiErr *APIError
+		if errors.As(err, &apiErr) {
+			apiErr.withScrapeLog(resp.Header)
+		}
+		return nil, err
 	}
 
 	// HEAD responses have no body per HTTP spec — the API returns headers
@@ -264,7 +270,9 @@ func (c *Client) Scrape(config *ScrapeConfig) (*ScrapeResult, error) {
 				respHeaders[strings.ToLower(k)] = v[0]
 			}
 		}
+		uuid, logURL := scrapeLogOf(resp.Header)
 		return &ScrapeResult{
+			UUID: uuid,
 			Result: ResultData{
 				StatusCode:      resp.StatusCode,
 				Content:         "",
@@ -272,6 +280,7 @@ func (c *Client) Scrape(config *ScrapeConfig) (*ScrapeResult, error) {
 				Success:         true,
 				Status:          "DONE",
 				ResponseHeaders: respHeaders,
+				LogURL:          logURL,
 			},
 			Config: ConfigData{
 				URL:    config.URL,
