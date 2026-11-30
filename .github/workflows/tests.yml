@@ -13,12 +13,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Each Go supported, with the dependency versions go.mod requires, the lowest Go builds, and with the newest of each:
+  # a requirement the SDK no longer builds on fails in a lowest job, a new release it breaks on in a highest job.
   unit:
     runs-on: ubuntu-latest
+    # Each job runs on the Go it names, never a toolchain go.mod would download.
+    env:
+      GOTOOLCHAIN: local
     strategy:
       fail-fast: false
       matrix:
         go: ['1.24', 'stable']
+        dependencies: ['lowest', 'highest']
+        exclude:
+          # The newest releases of the dependencies need a newer Go than go.mod's: Go 1.24 builds go.mod's versions.
+          - go: '1.24'
+            dependencies: 'highest'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -26,5 +36,7 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version: ${{ matrix.go }}
+      - if: matrix.dependencies == 'highest'
+        run: go get -u -t ./... && go mod tidy
       - run: go vet ./...
       - run: go test -race ./...

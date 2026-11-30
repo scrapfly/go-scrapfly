@@ -1,0 +1,13 @@
+# Left out of the module zip Go builds with git archive, and of the archives GitHub builds: they hold the Go source,
+# go.mod, go.sum, the README and the license. example_test.go stays, for the examples pkg.go.dev shows.
+/.gitattributes export-ignore
+/.github export-ignore
+/.gitignore export-ignore
+/.internal-refs-allow export-ignore
+/Makefile export-ignore
+/docs export-ignore
+/examples export-ignore
+/run_examples.sh export-ignore
+/scripts export-ignore
+*_test.go export-ignore
+/example_test.go -export-ignore
