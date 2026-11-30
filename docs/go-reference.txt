@@ -1724,7 +1724,8 @@ type CloudBrowserConfig struct {
 	// server-side at 3 entries.
 	Languages    []string `json:"languages,omitempty"`
 	Session      string   `json:"session,omitempty"`
-	Timeout      int      `json:"timeout,omitempty"` // Session timeout in seconds (default 900)
+	ShareCDP     bool     `json:"share_cdp,omitempty"` // Join an existing named browser on a new tab.
+	Timeout      int      `json:"timeout,omitempty"`   // Session timeout in seconds (default 900)
 	BlockImages  bool     `json:"block_images,omitempty"`
 	BlockStyles  bool     `json:"block_styles,omitempty"`
 	BlockFonts   bool     `json:"block_fonts,omitempty"`
@@ -1745,10 +1746,13 @@ type CloudBrowserConfig struct {
 	// Strongly recommended. Routing is decided once, when the session opens, so
 	// a session declared without a target cannot be re-routed afterwards.
 	//
-	// Must be an absolute URL including the scheme ("https://example.com"); a
+	// Must be an absolute URL including the scheme ("https://web-scraping.dev"); a
 	// bare hostname is rejected server-side and silently leaves the session
 	// without a declared target.
 	TargetURL string `json:"target_url,omitempty"`
+
+	// NetworkPolicy restricts the hosts this session can reach.
+	NetworkPolicy *NetworkPolicy `json:"network_policy,omitempty"`
 
 	// BYOPProxy is a "Bring Your Own Proxy" URL that the Cloud Browser will use
 	// instead of Scrapfly's managed proxy pools.
@@ -3451,6 +3455,13 @@ type MonitoringTargetMetricsOptions struct {
     MonitoringTargetMetricsOptions configures a Get*MonitoringTargetMetrics
     call. Domain is required. Start/End are mutually exclusive with Period;
     both must be set together.
+
+type NetworkPolicy struct {
+	Allow []string `json:"allow,omitempty"`
+	Block []string `json:"block,omitempty"`
+}
+    NetworkPolicy allows or blocks domains (including their subdomains) and IP
+    addresses.
 
 type OSContext struct {
 	Distribution string `json:"distribution"`
