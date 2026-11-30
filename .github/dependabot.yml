@@ -8,6 +8,15 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    # The SDK supports Go 1.24 and up: these releases need Go 1.25 or newer. Dependabot opens no security update above
+    # these bounds either: their alerts are read in the Security tab.
+    ignore:
+      - dependency-name: github.com/PuerkitoBio/goquery
+        versions: [">=1.12.0"]
+      - dependency-name: github.com/andybalholm/cascadia
+        versions: [">=1.3.4"]
+      - dependency-name: golang.org/x/net
+        versions: [">=0.51.0"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
