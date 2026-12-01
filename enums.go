@@ -180,6 +180,8 @@ const (
 	FormatText Format = "text"
 	// FormatMarkdown converts HTML to Markdown format.
 	FormatMarkdown Format = "markdown"
+	// FormatAXTree converts HTML to a compact accessibility tree outline.
+	FormatAXTree Format = "axtree"
 	// FormatCleanHTML returns cleaned and normalized HTML.
 	FormatCleanHTML Format = "clean_html"
 	// FormatRaw returns the raw HTML content without any processing.
@@ -187,11 +189,11 @@ const (
 )
 
 func (f Format) Enum() []Format {
-	return []Format{FormatJSON, FormatText, FormatMarkdown, FormatCleanHTML, FormatRaw}
+	return []Format{FormatJSON, FormatText, FormatMarkdown, FormatAXTree, FormatCleanHTML, FormatRaw}
 }
 
 func (f Format) AnyEnum() []any {
-	return []any{FormatJSON, FormatText, FormatMarkdown, FormatCleanHTML, FormatRaw}
+	return []any{FormatJSON, FormatText, FormatMarkdown, FormatAXTree, FormatCleanHTML, FormatRaw}
 }
 
 func (f Format) String() string {

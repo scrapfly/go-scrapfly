@@ -1361,7 +1361,7 @@ func parseMultipartRelated(body, contentType string, formats []string) (map[stri
 		headersRaw := segment[:headerEnd]
 		partBody := segment[headerEnd+sepLen:]
 
-		var partURL, partFormat string
+		var partURL, partFormat, explicitFormat, partContentType string
 		for _, line := range strings.Split(headersRaw, "\n") {
 			line = strings.TrimRight(line, "\r")
 			colon := strings.Index(line, ":")
@@ -1373,12 +1373,22 @@ func parseMultipartRelated(body, contentType string, formats []string) (map[stri
 			switch name {
 			case "content-location":
 				partURL = value
+			case "x-scrapfly-content-format":
+				explicitFormat = strings.ToLower(value)
 			case "content-type":
-				partFormat = inferFormatFromContentType(value)
+				partContentType = value
 			}
 		}
 		if partURL == "" {
 			continue
+		}
+		if explicitFormat != "" {
+			partFormat = explicitFormat
+		} else {
+			partFormat = inferFormatFromContentType(partContentType)
+			if partFormat == "text" && len(formats) == 1 && strings.EqualFold(formats[0], "axtree") {
+				partFormat = "axtree"
+			}
 		}
 		if partFormat == "" {
 			// Fall back to the first requested format if the part has no content-type.

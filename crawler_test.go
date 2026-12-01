@@ -2026,3 +2026,74 @@ func TestParseCrawlerRefreshState_AcceptsBothEnvelopeShapes(t *testing.T) {
 		t.Errorf("shapes disagree: %+v vs %+v", flat, nested)
 	}
 }
+
+func TestAxtreeFormatEnumAndCrawlerContentFormat(t *testing.T) {
+	if !FormatAXTree.IsValid() || FormatAXTree.String() != "axtree" {
+		t.Fatalf("FormatAXTree invalid: valid=%v str=%q", FormatAXTree.IsValid(), FormatAXTree.String())
+	}
+	foundInAnyEnum := false
+	for _, v := range FormatAXTree.AnyEnum() {
+		if v == FormatAXTree {
+			foundInAnyEnum = true
+			break
+		}
+	}
+	if !foundInAnyEnum {
+		t.Fatalf("FormatAXTree missing from Format.AnyEnum()")
+	}
+
+	scrapeParams, err := (&ScrapeConfig{
+		URL:           "https://web-scraping.dev/products",
+		Format:        FormatAXTree,
+		FormatOptions: []FormatOption{NoLinks, OnlyContent},
+	}).toAPIParamsWithValidation()
+	if err != nil {
+		t.Fatalf("ScrapeConfig.toAPIParams failed: %v", err)
+	}
+	if got := scrapeParams.Get("format"); got != "axtree:no_links,only_content" {
+		t.Fatalf("format param = %q, want %q", got, "axtree:no_links,only_content")
+	}
+
+	if !CrawlerFormatAXTree.IsValid() || CrawlerFormatAXTree.String() != "axtree" {
+		t.Fatalf("CrawlerFormatAXTree invalid: valid=%v str=%q", CrawlerFormatAXTree.IsValid(), CrawlerFormatAXTree.String())
+	}
+
+	cfg := &CrawlerConfig{
+		URL:            "https://web-scraping.dev/products",
+		ContentFormats: []CrawlerContentFormat{CrawlerFormatAXTree},
+	}
+	body, err := cfg.toJSONBody()
+	if err != nil {
+		t.Fatalf("toJSONBody failed: %v", err)
+	}
+	var decoded map[string]interface{}
+	if err := json.Unmarshal(body, &decoded); err != nil {
+		t.Fatalf("unmarshal failed: %v", err)
+	}
+	formats := decoded["content_formats"].([]interface{})
+	if len(formats) != 1 || formats[0] != "axtree" {
+		t.Fatalf("content_formats = %v, want [axtree]", formats)
+	}
+
+	multipartBody := "" +
+		"--b1\r\nContent-Type: text/plain\r\nContent-Location: https://web-scraping.dev/products\r\nX-Scrapfly-Content-Format: axtree\r\n\r\nh1: Products\r\n" +
+		"--b1\r\nContent-Type: text/plain\r\nContent-Location: https://web-scraping.dev/products\r\nX-Scrapfly-Content-Format: text\r\n\r\nProducts\r\n" +
+		"--b1--\r\n"
+	parsed, err := parseMultipartRelated(multipartBody, "multipart/related; boundary=b1", []string{"axtree", "text"})
+	if err != nil {
+		t.Fatalf("parseMultipartRelated failed: %v", err)
+	}
+	page := parsed["https://web-scraping.dev/products"]
+	if page["axtree"] != "h1: Products" || page["text"] != "Products" {
+		t.Fatalf("parsed page = %v, want distinct axtree and text keys", page)
+	}
+
+	fallbackBody := "--b1\r\nContent-Type: text/plain\r\nContent-Location: https://web-scraping.dev/products\r\n\r\nh1: Products\r\n--b1--\r\n"
+	fallback, err := parseMultipartRelated(fallbackBody, "multipart/related; boundary=b1", []string{"axtree"})
+	if err != nil {
+		t.Fatalf("parseMultipartRelated fallback failed: %v", err)
+	}
+	if fallback["https://web-scraping.dev/products"]["axtree"] != "h1: Products" {
+		t.Fatalf("fallback page = %v, want axtree key", fallback["https://web-scraping.dev/products"])
+	}
+}

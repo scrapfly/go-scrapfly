@@ -20,6 +20,7 @@ const (
 	CrawlerFormatHTML          CrawlerContentFormat = "html"
 	CrawlerFormatCleanHTML     CrawlerContentFormat = "clean_html"
 	CrawlerFormatMarkdown      CrawlerContentFormat = "markdown"
+	CrawlerFormatAXTree        CrawlerContentFormat = "axtree"
 	CrawlerFormatText          CrawlerContentFormat = "text"
 	CrawlerFormatJSON          CrawlerContentFormat = "json"
 	CrawlerFormatExtractedData CrawlerContentFormat = "extracted_data"
@@ -31,8 +32,8 @@ const (
 func (f CrawlerContentFormat) IsValid() bool {
 	switch f {
 	case CrawlerFormatHTML, CrawlerFormatCleanHTML, CrawlerFormatMarkdown,
-		CrawlerFormatText, CrawlerFormatJSON, CrawlerFormatExtractedData,
-		CrawlerFormatPageMetadata:
+		CrawlerFormatAXTree, CrawlerFormatText, CrawlerFormatJSON,
+		CrawlerFormatExtractedData, CrawlerFormatPageMetadata:
 		return true
 	}
 	return false
