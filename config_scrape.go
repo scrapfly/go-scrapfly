@@ -165,7 +165,7 @@ func (c *ScrapeConfig) processBody() error {
 	}
 
 	if c.Data != nil {
-		contentType, ok := c.Headers["content-type"]
+		contentType, ok := c.header("content-type")
 		if !ok {
 			contentType = "application/x-www-form-urlencoded"
 			if c.Headers == nil {
@@ -174,14 +174,15 @@ func (c *ScrapeConfig) processBody() error {
 			c.Headers["content-type"] = contentType
 		}
 
+		mediaType := strings.ToLower(contentType)
 		switch {
-		case strings.Contains(contentType, "application/json"):
+		case strings.Contains(mediaType, "application/json"):
 			jsonData, err := json.Marshal(c.Data)
 			if err != nil {
 				return err
 			}
 			c.Body = string(jsonData)
-		case strings.Contains(contentType, "application/x-www-form-urlencoded"):
+		case strings.Contains(mediaType, "application/x-www-form-urlencoded"):
 			values := url.Values{}
 			for k, v := range c.Data {
 				values.Set(k, fmt.Sprint(v))
@@ -193,7 +194,7 @@ func (c *ScrapeConfig) processBody() error {
 	}
 
 	if c.Body != "" {
-		if _, ok := c.Headers["content-type"]; !ok {
+		if _, ok := c.header("content-type"); !ok {
 			if c.Headers == nil {
 				c.Headers = make(map[string]string)
 			}
@@ -201,6 +202,16 @@ func (c *ScrapeConfig) processBody() error {
 		}
 	}
 	return nil
+}
+
+// header returns the value of the header name, whatever the case of its key in Headers.
+func (c *ScrapeConfig) header(name string) (string, bool) {
+	for key, value := range c.Headers {
+		if strings.EqualFold(key, name) {
+			return value, true
+		}
+	}
+	return "", false
 }
 
 func (c *ScrapeConfig) validateScenarioRendering() error {
@@ -451,12 +462,7 @@ func (c *ScrapeConfig) toAPIParamsWithValidation() (url.Values, error) {
 		}
 		cookieHeader := strings.Join(cookieParts, "; ")
 
-		existingCookie := ""
-		for k, v := range c.Headers {
-			if strings.ToLower(k) == "cookie" {
-				existingCookie = v
-			}
-		}
+		existingCookie, _ := c.header("cookie")
 		if existingCookie != "" {
 			params.Set("headers[cookie]", existingCookie+"; "+cookieHeader)
 		} else {
