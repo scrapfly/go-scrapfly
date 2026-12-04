@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.10.0 (2026-12-04)
+
+### Added
+
+- The `axtree` format, a compact outline of the page's accessibility tree: `FormatAXTree` for a scrape (its options
+  apply: `axtree:no_links,only_content`) and `CrawlerFormatAXTree` for a crawler's `ContentFormats` and the reads of its
+  contents.
+
+### Fixed
+
+- A crawl's multipart contents are keyed by the format the API names for each part (`X-Scrapfly-Content-Format`), so
+  two formats of one MIME type (`text` and `axtree`) no longer overwrite each other. A lone `text/plain` part is
+  `axtree` when `axtree` is the only format asked.
+- A `Content-Type` header of `ScrapeConfig.Headers` is read in any case of its name and value: a
+  `Content-Type: application/json` given with `Data` is kept and the data sent as JSON, where it was encoded as a form
+  under a second, lowercase `content-type` header.
+
 ## 1.9.0 (2026-11-30)
 
 ### Added

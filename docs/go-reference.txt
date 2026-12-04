@@ -2447,6 +2447,7 @@ const (
 	CrawlerFormatHTML          CrawlerContentFormat = "html"
 	CrawlerFormatCleanHTML     CrawlerContentFormat = "clean_html"
 	CrawlerFormatMarkdown      CrawlerContentFormat = "markdown"
+	CrawlerFormatAXTree        CrawlerContentFormat = "axtree"
 	CrawlerFormatText          CrawlerContentFormat = "text"
 	CrawlerFormatJSON          CrawlerContentFormat = "json"
 	CrawlerFormatExtractedData CrawlerContentFormat = "extracted_data"
@@ -3167,6 +3168,8 @@ const (
 	FormatText Format = "text"
 	// FormatMarkdown converts HTML to Markdown format.
 	FormatMarkdown Format = "markdown"
+	// FormatAXTree converts HTML to a compact accessibility tree outline.
+	FormatAXTree Format = "axtree"
 	// FormatCleanHTML returns cleaned and normalized HTML.
 	FormatCleanHTML Format = "clean_html"
 	// FormatRaw returns the raw HTML content without any processing.
