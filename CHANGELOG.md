@@ -10,6 +10,12 @@
   `CloudBrowserRunInfo`.
 - `CloudBrowserRunStop(runID)`: terminates a Cloud Browser run by its run id. It is sent once.
 
+### Fixed
+
+- `CloudBrowserSessionStop` puts the API's answer in the error it returns (`stop failed with status 404:
+  {"error":"Session not found or already stopped"}`), as the other Cloud Browser calls do: the error and message of a
+  refused stop were dropped.
+
 ## 1.10.0 (2026-12-04)
 
 ### Added

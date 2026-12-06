@@ -69,6 +69,9 @@ var cloudBrowserCalls = []struct {
 	answer  string
 	call    func(*Client) (any, error)
 	want    any
+
+	// The call returns nothing of the answer, so an answer it cannot decode is no failure of it.
+	readsNoAnswer bool
 }{
 	{
 		name:    "session",
@@ -124,6 +127,16 @@ var cloudBrowserCalls = []struct {
 			Success: true, RunID: "run/1?x", SessionID: "checkout flow/1", Message: "Session terminated successfully",
 		},
 	},
+	{
+		name:    "session stop",
+		op:      "stop",
+		request: "POST /session/checkout%20flow%2F1/stop key=" + cloudBrowserKey + " ua=Scrapfly-Go-SDK",
+		answer:  `{"success":true,"run_id":"run-1","session_id":"checkout flow/1","message":"Session terminated successfully"}`,
+		call:    func(c *Client) (any, error) { return nil, c.CloudBrowserSessionStop("checkout flow/1") },
+		want:    nil,
+
+		readsNoAnswer: true,
+	},
 }
 
 func TestACloudBrowserCallSendsItsMethodToThePathOfItsID(t *testing.T) {
@@ -153,16 +166,24 @@ func TestAFailedCloudBrowserCallSaysWhy(t *testing.T) {
 		body   string
 		want   string // a format of the call's op: the whole error, or its start when prefix is set
 		prefix bool
+
+		// The failure is in the answer's JSON, which a call that reads no answer never decodes.
+		inTheAnswer bool
 	}{
 		{"unknown id", http.StatusNotFound, `{"error":"Session not found or expired"}`,
-			`%s failed with status 404: {"error":"Session not found or expired"}`, false},
-		{"truncated answer", http.StatusOK, `{"run_id":`, "failed to decode %s response: unexpected EOF", false},
-		{"connection closed", closeWithNoAnswer, "", "%s request failed: ", true},
+			`%s failed with status 404: {"error":"Session not found or expired"}`, false, false},
+		{"unavailable", http.StatusServiceUnavailable, `{"error":"unavailable"}`,
+			`%s failed with status 503: {"error":"unavailable"}`, false, false},
+		{"truncated answer", http.StatusOK, `{"run_id":`, "failed to decode %s response: unexpected EOF", false, true},
+		{"connection closed", closeWithNoAnswer, "", "%s request failed: ", true, false},
 	}
 	for _, failure := range failures {
 		for _, row := range cloudBrowserCalls {
+			if failure.inTheAnswer && row.readsNoAnswer {
+				continue
+			}
 			t.Run(failure.name+"/"+row.name, func(t *testing.T) {
-				client, _ := newCloudBrowserAPI(t, failure.status, failure.body)
+				client, api := newCloudBrowserAPI(t, failure.status, failure.body)
 
 				_, err := row.call(client)
 
@@ -176,20 +197,11 @@ func TestAFailedCloudBrowserCallSaysWhy(t *testing.T) {
 				if strings.Contains(err.Error(), "KEY") {
 					t.Errorf("error %q holds the API key", err)
 				}
+				// A stop that went through answers 404 when it is sent again: no call is sent twice.
+				if seen := api.requests(); len(seen) != 1 {
+					t.Errorf("requests %q, want one", seen)
+				}
 			})
 		}
-	}
-}
-
-func TestARunStopIsSentOnce(t *testing.T) {
-	client, api := newCloudBrowserAPI(t, http.StatusServiceUnavailable, `{"error":"unavailable"}`)
-
-	_, err := client.CloudBrowserRunStop("run-1")
-
-	if err == nil {
-		t.Fatal("want the 503 as an error")
-	}
-	if seen := api.requests(); len(seen) != 1 {
-		t.Errorf("requests %q, want one: a stop that went through answers 404 when replayed", seen)
 	}
 }

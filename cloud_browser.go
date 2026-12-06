@@ -402,28 +402,10 @@ func (c *Client) CloudBrowserUnblock(config UnblockConfig) (*UnblockResult, erro
 	return &result, nil
 }
 
-// CloudBrowserSessionStop terminates a browser session.
+// CloudBrowserSessionStop terminates a browser session. It is sent once: a stop that went through answers 404 when it
+// is sent again.
 func (c *Client) CloudBrowserSessionStop(sessionID string) error {
-	host := c.cloudBrowserRESTHost()
-	reqURL := fmt.Sprintf("%s/session/%s/stop?key=%s", host, url.PathEscape(sessionID), url.QueryEscape(c.key))
-
-	req, err := http.NewRequest(http.MethodPost, reqURL, nil)
-	if err != nil {
-		return fmt.Errorf("failed to create stop request: %w", err)
-	}
-	req.Header.Set("User-Agent", sdkUserAgent)
-
-	resp, err := c.do(req)
-	if err != nil {
-		return fmt.Errorf("stop request failed: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("stop failed with status %d", resp.StatusCode)
-	}
-
-	return nil
+	return c.cloudBrowserDoJSON(http.MethodPost, "/session/"+url.PathEscape(sessionID)+"/stop", "stop", nil)
 }
 
 // CloudBrowserPlayback returns debug recording metadata for a given run ID.
@@ -633,7 +615,8 @@ func (c *Client) CloudBrowserRunStop(runID string) (*CloudBrowserStopResult, err
 	return &result, nil
 }
 
-// cloudBrowserDoJSON sends one request to the Cloud Browser API, once, and decodes its 200 answer into out.
+// cloudBrowserDoJSON sends one request to the Cloud Browser API, once, and decodes its 200 answer into out, when out
+// is not nil: a call whose answer the caller does not get passes nil.
 func (c *Client) cloudBrowserDoJSON(method, path, op string, out any) error {
 	reqURL := fmt.Sprintf("%s%s?key=%s", c.cloudBrowserRESTHost(), path, url.QueryEscape(c.key))
 
@@ -654,6 +637,9 @@ func (c *Client) cloudBrowserDoJSON(method, path, op string, out any) error {
 		return fmt.Errorf("%s failed with status %d: %s", op, resp.StatusCode, string(body))
 	}
 
+	if out == nil {
+		return nil
+	}
 	if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
 		return fmt.Errorf("failed to decode %s response: %w", op, err)
 	}
