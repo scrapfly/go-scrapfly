@@ -388,7 +388,11 @@ func (c *Client) GetAlert(alertUUID string) (*Alert, error) {
 	params := url.Values{}
 	params.Set("key", c.key)
 	var out Alert
-	if err := c.alertGetJSON("/alert/"+url.PathEscape(alertUUID), params, &out); err != nil {
+	segment, err := c.idSegment(alertUUID)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.alertGetJSON("/alert/"+segment, params, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -422,7 +426,11 @@ func (c *Client) GetAlertSeries(alertUUID string, rangeMinutes int) (*AlertSerie
 		params.Set("range_minutes", strconv.Itoa(rangeMinutes))
 	}
 	var out AlertSeriesResponse
-	if err := c.alertGetJSON("/alert/"+url.PathEscape(alertUUID)+"/series", params, &out); err != nil {
+	segment, err := c.idSegment(alertUUID)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.alertGetJSON("/alert/"+segment+"/series", params, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -470,7 +478,11 @@ func (c *Client) UpdateAlert(alertUUID string, req AlertUpdateRequest) (*Alert, 
 		return nil, fmt.Errorf("scrapfly: UpdateAlert: alertUUID is required")
 	}
 	var out Alert
-	if err := c.alertDoJSON(http.MethodPut, "/alert/"+url.PathEscape(alertUUID), req, &out); err != nil {
+	segment, err := c.idSegment(alertUUID)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.alertDoJSON(http.MethodPut, "/alert/"+segment, req, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -484,7 +496,11 @@ func (c *Client) DeleteAlert(alertUUID string) (*AlertDeleteResult, error) {
 		return nil, fmt.Errorf("scrapfly: DeleteAlert: alertUUID is required")
 	}
 	var out AlertDeleteResult
-	if err := c.alertDoJSON(http.MethodDelete, "/alert/"+url.PathEscape(alertUUID), nil, &out); err != nil {
+	segment, err := c.idSegment(alertUUID)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.alertDoJSON(http.MethodDelete, "/alert/"+segment, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -501,7 +517,11 @@ func (c *Client) SnoozeAlert(alertUUID string, req AlertSnoozeRequest) (*Alert, 
 		return nil, fmt.Errorf("scrapfly: SnoozeAlert: provide minutes>0 or until_resolved=true")
 	}
 	var out Alert
-	if err := c.alertPostJSON("/alert/"+url.PathEscape(alertUUID)+"/snooze", req, &out); err != nil {
+	segment, err := c.idSegment(alertUUID)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.alertPostJSON("/alert/"+segment+"/snooze", req, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -514,7 +534,11 @@ func (c *Client) UnsnoozeAlert(alertUUID string) (*Alert, error) {
 		return nil, fmt.Errorf("scrapfly: UnsnoozeAlert: alertUUID is required")
 	}
 	var out Alert
-	if err := c.alertPostJSON("/alert/"+url.PathEscape(alertUUID)+"/unsnooze", struct{}{}, &out); err != nil {
+	segment, err := c.idSegment(alertUUID)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.alertPostJSON("/alert/"+segment+"/unsnooze", struct{}{}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -533,7 +557,11 @@ func (c *Client) TestAlert(alertUUID string) (*AlertTestResult, error) {
 		return nil, fmt.Errorf("scrapfly: TestAlert: alertUUID is required")
 	}
 	var out AlertTestResult
-	if err := c.alertPostJSON("/alert/"+url.PathEscape(alertUUID)+"/test", struct{}{}, &out); err != nil {
+	segment, err := c.idSegment(alertUUID)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.alertPostJSON("/alert/"+segment+"/test", struct{}{}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

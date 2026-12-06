@@ -12,6 +12,12 @@
 
 ### Fixed
 
+- Every call that puts an id into its path (an alert, a Cloud Browser session, run, extension, vault or vault item, a
+  crawl, a schedule) returns an error wrapping the new `ErrInvalidID` before any request for an id of `"."` or `".."`:
+  `CloudBrowserVaultItemDelete(vaultID, "..")` sent `DELETE /vault/{vaultID}/item/..`, which a server that resolves dot
+  segments reads as `DELETE /vault/{vaultID}`. An empty id is refused before any request too: with `ErrInvalidID` by
+  the Cloud Browser and schedule calls, which sent it as an empty segment, and with the error they already returned by
+  the alert and crawl calls.
 - `CloudBrowserSessionStop` puts the API's answer in the error it returns (`stop failed with status 404:
   {"error":"Session not found or already stopped"}`), as the other Cloud Browser calls do: the error and message of a
   refused stop were dropped.

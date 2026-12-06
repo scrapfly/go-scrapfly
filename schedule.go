@@ -129,7 +129,11 @@ func (c *Client) createSchedule(path, configKey string, config map[string]interf
 
 func (c *Client) GetSchedule(id string) (*Schedule, error) {
 	var out Schedule
-	if err := c.scheduleRequest("GET", "/schedules/"+url.PathEscape(id), "", nil, &out); err != nil {
+	segment, err := c.idSegment(id)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.scheduleRequest("GET", "/schedules/"+segment, "", nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -173,19 +177,31 @@ func (c *Client) UpdateSchedule(id string, req *UpdateScheduleRequest) (*Schedul
 		return nil, fmt.Errorf("update request is required")
 	}
 	var out Schedule
-	if err := c.scheduleRequest("PATCH", "/schedules/"+url.PathEscape(id), "", req, &out); err != nil {
+	segment, err := c.idSegment(id)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.scheduleRequest("PATCH", "/schedules/"+segment, "", req, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
 func (c *Client) CancelSchedule(id string) error {
-	return c.scheduleRequest("DELETE", "/schedules/"+url.PathEscape(id), "", nil, nil)
+	segment, err := c.idSegment(id)
+	if err != nil {
+		return err
+	}
+	return c.scheduleRequest("DELETE", "/schedules/"+segment, "", nil, nil)
 }
 
 func (c *Client) PauseSchedule(id string) (*Schedule, error) {
 	var out Schedule
-	if err := c.scheduleRequest("POST", "/schedules/"+url.PathEscape(id)+"/pause", "", nil, &out); err != nil {
+	segment, err := c.idSegment(id)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.scheduleRequest("POST", "/schedules/"+segment+"/pause", "", nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -193,7 +209,11 @@ func (c *Client) PauseSchedule(id string) (*Schedule, error) {
 
 func (c *Client) ResumeSchedule(id string) (*Schedule, error) {
 	var out Schedule
-	if err := c.scheduleRequest("POST", "/schedules/"+url.PathEscape(id)+"/resume", "", nil, &out); err != nil {
+	segment, err := c.idSegment(id)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.scheduleRequest("POST", "/schedules/"+segment+"/resume", "", nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -201,7 +221,11 @@ func (c *Client) ResumeSchedule(id string) (*Schedule, error) {
 
 func (c *Client) ExecuteSchedule(id string) (*Schedule, error) {
 	var out Schedule
-	if err := c.scheduleRequest("POST", "/schedules/"+url.PathEscape(id)+"/execute", "", nil, &out); err != nil {
+	segment, err := c.idSegment(id)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.scheduleRequest("POST", "/schedules/"+segment+"/execute", "", nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

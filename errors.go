@@ -105,6 +105,9 @@ var (
 	// ErrUnexpectedResponseFormat indicates the server returned a Content-Type the SDK didn't expect.
 	// Used for example when GET /crawl/{uuid}/urls returns JSON instead of streaming text.
 	ErrUnexpectedResponseFormat = errors.New("unexpected response format")
+
+	// ErrInvalidID indicates an id the SDK refuses to put into a path: "", "." or "..".
+	ErrInvalidID = errors.New(`invalid id, must not be empty, "." or ".."`)
 )
 
 // APIError represents a detailed error returned by the Scrapfly API.

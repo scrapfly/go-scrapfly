@@ -405,7 +405,11 @@ func (c *Client) CloudBrowserUnblock(config UnblockConfig) (*UnblockResult, erro
 // CloudBrowserSessionStop terminates a browser session. It is sent once: a stop that went through answers 404 when it
 // is sent again.
 func (c *Client) CloudBrowserSessionStop(sessionID string) error {
-	return c.cloudBrowserDoJSON(http.MethodPost, "/session/"+url.PathEscape(sessionID)+"/stop", "stop", nil)
+	segment, err := c.idSegment(sessionID)
+	if err != nil {
+		return err
+	}
+	return c.cloudBrowserDoJSON(http.MethodPost, "/session/"+segment+"/stop", "stop", nil)
 }
 
 // CloudBrowserPlayback returns debug recording metadata for a given run ID.
@@ -413,7 +417,11 @@ func (c *Client) CloudBrowserSessionStop(sessionID string) error {
 // `unavailable`, `disabled`), `metadata`, `video_url`, and `retry_after_ms`.
 func (c *Client) CloudBrowserPlayback(runID string) (map[string]interface{}, error) {
 	host := c.cloudBrowserRESTHost()
-	reqURL := fmt.Sprintf("%s/run/%s/playback?key=%s", host, url.PathEscape(runID), url.QueryEscape(c.key))
+	segment, err := c.idSegment(runID)
+	if err != nil {
+		return nil, err
+	}
+	reqURL := fmt.Sprintf("%s/run/%s/playback?key=%s", host, segment, url.QueryEscape(c.key))
 
 	req, err := http.NewRequest(http.MethodGet, reqURL, nil)
 	if err != nil {
@@ -485,7 +493,11 @@ func (c *Client) CloudBrowserWaitForPlayback(runID string, timeout, fallbackInte
 // Returns the raw video bytes (webm format).
 func (c *Client) CloudBrowserVideo(runID string) ([]byte, error) {
 	host := c.cloudBrowserRESTHost()
-	reqURL := fmt.Sprintf("%s/run/%s/video?key=%s", host, url.PathEscape(runID), url.QueryEscape(c.key))
+	segment, err := c.idSegment(runID)
+	if err != nil {
+		return nil, err
+	}
+	reqURL := fmt.Sprintf("%s/run/%s/video?key=%s", host, segment, url.QueryEscape(c.key))
 
 	req, err := http.NewRequest(http.MethodGet, reqURL, nil)
 	if err != nil {
@@ -591,7 +603,11 @@ type CloudBrowserStopResult struct {
 // CloudBrowserSession returns one running session of the key's project and environment.
 func (c *Client) CloudBrowserSession(sessionID string) (*CloudBrowserSession, error) {
 	var result CloudBrowserSession
-	if err := c.cloudBrowserDoJSON(http.MethodGet, "/session/"+url.PathEscape(sessionID), "session", &result); err != nil {
+	segment, err := c.idSegment(sessionID)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.cloudBrowserDoJSON(http.MethodGet, "/session/"+segment, "session", &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
@@ -600,7 +616,11 @@ func (c *Client) CloudBrowserSession(sessionID string) (*CloudBrowserSession, er
 // CloudBrowserRunInfo returns a run's state, its time and bandwidth, and the API credits it costs.
 func (c *Client) CloudBrowserRunInfo(runID string) (*CloudBrowserRunInfo, error) {
 	var result CloudBrowserRunInfo
-	if err := c.cloudBrowserDoJSON(http.MethodGet, "/run/"+url.PathEscape(runID)+"/info", "run info", &result); err != nil {
+	segment, err := c.idSegment(runID)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.cloudBrowserDoJSON(http.MethodGet, "/run/"+segment+"/info", "run info", &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
@@ -609,7 +629,11 @@ func (c *Client) CloudBrowserRunInfo(runID string) (*CloudBrowserRunInfo, error)
 // CloudBrowserRunStop terminates a run. A stop that already went through answers 404.
 func (c *Client) CloudBrowserRunStop(runID string) (*CloudBrowserStopResult, error) {
 	var result CloudBrowserStopResult
-	if err := c.cloudBrowserDoJSON(http.MethodPost, "/run/"+url.PathEscape(runID)+"/stop", "run stop", &result); err != nil {
+	segment, err := c.idSegment(runID)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.cloudBrowserDoJSON(http.MethodPost, "/run/"+segment+"/stop", "run stop", &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
@@ -678,7 +702,11 @@ func (c *Client) CloudBrowserExtensionList() (map[string]interface{}, error) {
 // CloudBrowserExtensionGet returns details of a specific extension.
 func (c *Client) CloudBrowserExtensionGet(extensionID string) (map[string]interface{}, error) {
 	host := c.cloudBrowserRESTHost()
-	reqURL := fmt.Sprintf("%s/extension/%s?key=%s", host, url.PathEscape(extensionID), url.QueryEscape(c.key))
+	segment, err := c.idSegment(extensionID)
+	if err != nil {
+		return nil, err
+	}
+	reqURL := fmt.Sprintf("%s/extension/%s?key=%s", host, segment, url.QueryEscape(c.key))
 
 	req, err := http.NewRequest(http.MethodGet, reqURL, nil)
 	if err != nil {
@@ -754,7 +782,11 @@ func (c *Client) CloudBrowserExtensionUpload(filePath string) (map[string]interf
 // CloudBrowserExtensionDelete deletes a browser extension by ID.
 func (c *Client) CloudBrowserExtensionDelete(extensionID string) (map[string]interface{}, error) {
 	host := c.cloudBrowserRESTHost()
-	reqURL := fmt.Sprintf("%s/extension/%s?key=%s", host, url.PathEscape(extensionID), url.QueryEscape(c.key))
+	segment, err := c.idSegment(extensionID)
+	if err != nil {
+		return nil, err
+	}
+	reqURL := fmt.Sprintf("%s/extension/%s?key=%s", host, segment, url.QueryEscape(c.key))
 
 	req, err := http.NewRequest(http.MethodDelete, reqURL, nil)
 	if err != nil {
@@ -885,7 +917,11 @@ func (c *Client) CloudBrowserVaultList() (map[string]interface{}, error) {
 // No secret material is included in the response.
 func (c *Client) CloudBrowserVaultGet(vaultID string) (map[string]interface{}, error) {
 	host := c.cloudBrowserRESTHost()
-	reqURL := fmt.Sprintf("%s/vault/%s?key=%s", host, url.PathEscape(vaultID), url.QueryEscape(c.key))
+	segment, err := c.idSegment(vaultID)
+	if err != nil {
+		return nil, err
+	}
+	reqURL := fmt.Sprintf("%s/vault/%s?key=%s", host, segment, url.QueryEscape(c.key))
 
 	req, err := http.NewRequest(http.MethodGet, reqURL, nil)
 	if err != nil {
@@ -916,7 +952,11 @@ func (c *Client) CloudBrowserVaultGet(vaultID string) (map[string]interface{}, e
 // only the fields you want to overwrite.
 func (c *Client) CloudBrowserVaultUpdate(vaultID string, name, description string) (map[string]interface{}, error) {
 	host := c.cloudBrowserRESTHost()
-	reqURL := fmt.Sprintf("%s/vault/%s?key=%s", host, url.PathEscape(vaultID), url.QueryEscape(c.key))
+	segment, err := c.idSegment(vaultID)
+	if err != nil {
+		return nil, err
+	}
+	reqURL := fmt.Sprintf("%s/vault/%s?key=%s", host, segment, url.QueryEscape(c.key))
 
 	patch := map[string]string{}
 	if name != "" {
@@ -959,7 +999,11 @@ func (c *Client) CloudBrowserVaultUpdate(vaultID string, name, description strin
 // Cannot be reversed.
 func (c *Client) CloudBrowserVaultDelete(vaultID string) (map[string]interface{}, error) {
 	host := c.cloudBrowserRESTHost()
-	reqURL := fmt.Sprintf("%s/vault/%s?key=%s", host, url.PathEscape(vaultID), url.QueryEscape(c.key))
+	segment, err := c.idSegment(vaultID)
+	if err != nil {
+		return nil, err
+	}
+	reqURL := fmt.Sprintf("%s/vault/%s?key=%s", host, segment, url.QueryEscape(c.key))
 
 	req, err := http.NewRequest(http.MethodDelete, reqURL, nil)
 	if err != nil {
@@ -996,7 +1040,11 @@ func (c *Client) CloudBrowserVaultDelete(vaultID string) (map[string]interface{}
 // breadcrumbs — see the security contract at the top of this section.
 func (c *Client) CloudBrowserVaultRotate(vaultID, currentVaultKey string) (map[string]interface{}, error) {
 	host := c.cloudBrowserRESTHost()
-	reqURL := fmt.Sprintf("%s/vault/%s/rotate?key=%s", host, url.PathEscape(vaultID), url.QueryEscape(c.key))
+	segment, err := c.idSegment(vaultID)
+	if err != nil {
+		return nil, err
+	}
+	reqURL := fmt.Sprintf("%s/vault/%s/rotate?key=%s", host, segment, url.QueryEscape(c.key))
 
 	req, err := http.NewRequest(http.MethodPost, reqURL, nil)
 	if err != nil {
@@ -1031,7 +1079,11 @@ func (c *Client) CloudBrowserVaultRotate(vaultID, currentVaultKey string) (map[s
 // blob locally with the customer-held vault key.
 func (c *Client) CloudBrowserVaultItemList(vaultID string) (map[string]interface{}, error) {
 	host := c.cloudBrowserRESTHost()
-	reqURL := fmt.Sprintf("%s/vault/%s/item?key=%s", host, url.PathEscape(vaultID), url.QueryEscape(c.key))
+	segment, err := c.idSegment(vaultID)
+	if err != nil {
+		return nil, err
+	}
+	reqURL := fmt.Sprintf("%s/vault/%s/item?key=%s", host, segment, url.QueryEscape(c.key))
 
 	req, err := http.NewRequest(http.MethodGet, reqURL, nil)
 	if err != nil {
@@ -1072,7 +1124,11 @@ func (c *Client) CloudBrowserVaultItemList(vaultID string) (map[string]interface
 // material — the SDK will not log it.
 func (c *Client) CloudBrowserVaultItemCreate(vaultID, vaultKey string, item map[string]interface{}) (map[string]interface{}, error) {
 	host := c.cloudBrowserRESTHost()
-	reqURL := fmt.Sprintf("%s/vault/%s/item?key=%s", host, url.PathEscape(vaultID), url.QueryEscape(c.key))
+	segment, err := c.idSegment(vaultID)
+	if err != nil {
+		return nil, err
+	}
+	reqURL := fmt.Sprintf("%s/vault/%s/item?key=%s", host, segment, url.QueryEscape(c.key))
 
 	body, err := json.Marshal(item)
 	if err != nil {
@@ -1113,8 +1169,16 @@ func (c *Client) CloudBrowserVaultItemCreate(vaultID, vaultKey string, item map[
 // is not sent.
 func (c *Client) CloudBrowserVaultItemUpdate(vaultID, itemID, vaultKey string, patch map[string]interface{}) (map[string]interface{}, error) {
 	host := c.cloudBrowserRESTHost()
+	vaultSegment, err := c.idSegment(vaultID)
+	if err != nil {
+		return nil, err
+	}
+	itemSegment, err := c.idSegment(itemID)
+	if err != nil {
+		return nil, err
+	}
 	reqURL := fmt.Sprintf("%s/vault/%s/item/%s?key=%s",
-		host, url.PathEscape(vaultID), url.PathEscape(itemID), url.QueryEscape(c.key))
+		host, vaultSegment, itemSegment, url.QueryEscape(c.key))
 
 	body, err := json.Marshal(patch)
 	if err != nil {
@@ -1153,8 +1217,16 @@ func (c *Client) CloudBrowserVaultItemUpdate(vaultID, itemID, vaultKey string, p
 // No vault key is required — the row is dropped without decryption.
 func (c *Client) CloudBrowserVaultItemDelete(vaultID, itemID string) (map[string]interface{}, error) {
 	host := c.cloudBrowserRESTHost()
+	vaultSegment, err := c.idSegment(vaultID)
+	if err != nil {
+		return nil, err
+	}
+	itemSegment, err := c.idSegment(itemID)
+	if err != nil {
+		return nil, err
+	}
 	reqURL := fmt.Sprintf("%s/vault/%s/item/%s?key=%s",
-		host, url.PathEscape(vaultID), url.PathEscape(itemID), url.QueryEscape(c.key))
+		host, vaultSegment, itemSegment, url.QueryEscape(c.key))
 
 	req, err := http.NewRequest(http.MethodDelete, reqURL, nil)
 	if err != nil {
@@ -1253,7 +1325,11 @@ func vaultServiceDataWire(data map[string]interface{}) map[string]interface{} {
 // service, is refused (409).
 func (c *Client) CloudBrowserVaultServiceLink(vaultID, vaultKey string, linkedService CloudBrowserLinkedService, token string, serviceData map[string]interface{}) (map[string]interface{}, error) {
 	host := c.cloudBrowserRESTHost()
-	reqURL := fmt.Sprintf("%s/vault/%s/service?key=%s", host, url.PathEscape(vaultID), url.QueryEscape(c.key))
+	segment, err := c.idSegment(vaultID)
+	if err != nil {
+		return nil, err
+	}
+	reqURL := fmt.Sprintf("%s/vault/%s/service?key=%s", host, segment, url.QueryEscape(c.key))
 
 	body, err := json.Marshal(map[string]interface{}{
 		"linked_service":      linkedService,
@@ -1304,7 +1380,11 @@ func (c *Client) CloudBrowserVaultServiceLink(vaultID, vaultKey string, linkedSe
 // place — unlink and link again.
 func (c *Client) CloudBrowserVaultServiceUpdate(vaultID, vaultKey, token string, serviceData map[string]interface{}) (map[string]interface{}, error) {
 	host := c.cloudBrowserRESTHost()
-	reqURL := fmt.Sprintf("%s/vault/%s/service?key=%s", host, url.PathEscape(vaultID), url.QueryEscape(c.key))
+	segment, err := c.idSegment(vaultID)
+	if err != nil {
+		return nil, err
+	}
+	reqURL := fmt.Sprintf("%s/vault/%s/service?key=%s", host, segment, url.QueryEscape(c.key))
 
 	body, err := json.Marshal(map[string]interface{}{
 		"token":               token,
@@ -1352,8 +1432,12 @@ func (c *Client) CloudBrowserVaultServiceUpdate(vaultID, vaultKey, token string,
 // never decides it. No vault key: nothing is sealed or opened.
 func (c *Client) CloudBrowserVaultServiceUnlink(vaultID string, keepItems bool) (map[string]interface{}, error) {
 	host := c.cloudBrowserRESTHost()
+	segment, err := c.idSegment(vaultID)
+	if err != nil {
+		return nil, err
+	}
 	reqURL := fmt.Sprintf("%s/vault/%s/service?key=%s&keep_items=%t",
-		host, url.PathEscape(vaultID), url.QueryEscape(c.key), keepItems)
+		host, segment, url.QueryEscape(c.key), keepItems)
 
 	req, err := http.NewRequest(http.MethodDelete, reqURL, nil)
 	if err != nil {
@@ -1392,7 +1476,11 @@ func (c *Client) CloudBrowserVaultServiceUnlink(vaultID string, keepItems bool) 
 // server's own report instead of a client-side cancel.
 func (c *Client) CloudBrowserVaultServiceSync(vaultID, vaultKey string) (map[string]interface{}, error) {
 	host := c.cloudBrowserRESTHost()
-	reqURL := fmt.Sprintf("%s/vault/%s/service/sync?key=%s", host, url.PathEscape(vaultID), url.QueryEscape(c.key))
+	segment, err := c.idSegment(vaultID)
+	if err != nil {
+		return nil, err
+	}
+	reqURL := fmt.Sprintf("%s/vault/%s/service/sync?key=%s", host, segment, url.QueryEscape(c.key))
 
 	req, err := http.NewRequest(http.MethodPost, reqURL, nil)
 	if err != nil {
@@ -1437,7 +1525,11 @@ func (c *Client) CloudBrowserVaultServiceSync(vaultID, vaultKey string) (map[str
 // The server budget is 10s, inside the client-wide timeout.
 func (c *Client) CloudBrowserVaultServiceTest(vaultID, vaultKey string, linkedService CloudBrowserLinkedService, token string) (map[string]interface{}, error) {
 	host := c.cloudBrowserRESTHost()
-	reqURL := fmt.Sprintf("%s/vault/%s/service/test?key=%s", host, url.PathEscape(vaultID), url.QueryEscape(c.key))
+	segment, err := c.idSegment(vaultID)
+	if err != nil {
+		return nil, err
+	}
+	reqURL := fmt.Sprintf("%s/vault/%s/service/test?key=%s", host, segment, url.QueryEscape(c.key))
 
 	var payload io.Reader
 	if linkedService != LinkedServiceUnset || token != "" {

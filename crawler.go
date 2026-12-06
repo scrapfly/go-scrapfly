@@ -113,7 +113,11 @@ func (c *Client) CrawlStatus(uuid string) (*CrawlerStatus, error) {
 		return nil, fmt.Errorf("%w: uuid must be a non-empty string", ErrCrawlerConfig)
 	}
 
-	endpointURL, _ := url.Parse(c.host + "/crawl/" + url.PathEscape(uuid) + "/status")
+	segment, err := c.idSegment(uuid)
+	if err != nil {
+		return nil, err
+	}
+	endpointURL, _ := url.Parse(c.host + "/crawl/" + segment + "/status")
 	q := url.Values{}
 	q.Set("key", c.key)
 	endpointURL.RawQuery = q.Encode()
@@ -186,7 +190,11 @@ func (c *Client) CrawlURLs(uuid string, opts *CrawlURLsOptions) (*CrawlerURLs, e
 		statusHint = "visited"
 	}
 
-	endpointURL, _ := url.Parse(c.host + "/crawl/" + url.PathEscape(uuid) + "/urls")
+	segment, err := c.idSegment(uuid)
+	if err != nil {
+		return nil, err
+	}
+	endpointURL, _ := url.Parse(c.host + "/crawl/" + segment + "/urls")
 	q := url.Values{}
 	q.Set("key", c.key)
 	q.Set("page", strconv.Itoa(page))
@@ -331,7 +339,11 @@ func (c *Client) crawlContentsRaw(uuid string, opts *CrawlContentsOptions) ([]by
 		return nil, "", fmt.Errorf("%w: invalid format %q", ErrCrawlerConfig, opts.Format)
 	}
 
-	endpointURL, _ := url.Parse(c.host + "/crawl/" + url.PathEscape(uuid) + "/contents")
+	segment, err := c.idSegment(uuid)
+	if err != nil {
+		return nil, "", err
+	}
+	endpointURL, _ := url.Parse(c.host + "/crawl/" + segment + "/contents")
 	q := url.Values{}
 	q.Set("key", c.key)
 	// Server query param is `formats` (plural), not `format`. The public docs
@@ -408,7 +420,11 @@ func (c *Client) CrawlContentsBatch(uuid string, urls []string, formats []Crawle
 		}
 	}
 
-	endpointURL, _ := url.Parse(c.host + "/crawl/" + url.PathEscape(uuid) + "/contents/batch")
+	segment, err := c.idSegment(uuid)
+	if err != nil {
+		return nil, err
+	}
+	endpointURL, _ := url.Parse(c.host + "/crawl/" + segment + "/contents/batch")
 	q := url.Values{}
 	q.Set("key", c.key)
 	formatStrs := make([]string, len(formats))
@@ -978,7 +994,11 @@ func (c *Client) CrawlCancel(uuid string) error {
 		return fmt.Errorf("%w: uuid must be a non-empty string", ErrCrawlerConfig)
 	}
 
-	endpointURL, _ := url.Parse(c.host + "/crawl/" + url.PathEscape(uuid) + "/cancel")
+	segment, err := c.idSegment(uuid)
+	if err != nil {
+		return err
+	}
+	endpointURL, _ := url.Parse(c.host + "/crawl/" + segment + "/cancel")
 	q := url.Values{}
 	q.Set("key", c.key)
 	endpointURL.RawQuery = q.Encode()
@@ -1024,7 +1044,11 @@ func (c *Client) CrawlRefreshNow(uuid string) (*CrawlerRefreshState, error) {
 		return nil, fmt.Errorf("%w: uuid must be a non-empty string", ErrCrawlerConfig)
 	}
 
-	endpointURL, _ := url.Parse(c.host + "/crawl/" + url.PathEscape(uuid) + "/refresh")
+	segment, err := c.idSegment(uuid)
+	if err != nil {
+		return nil, err
+	}
+	endpointURL, _ := url.Parse(c.host + "/crawl/" + segment + "/refresh")
 	q := url.Values{}
 	q.Set("key", c.key)
 	endpointURL.RawQuery = q.Encode()
@@ -1095,7 +1119,11 @@ func (c *Client) CrawlRefreshSettings(uuid string, settings CrawlRefreshSettings
 		return nil, fmt.Errorf("failed to encode refresh settings: %w", err)
 	}
 
-	endpointURL, _ := url.Parse(c.host + "/crawl/" + url.PathEscape(uuid) + "/refresh")
+	segment, err := c.idSegment(uuid)
+	if err != nil {
+		return nil, err
+	}
+	endpointURL, _ := url.Parse(c.host + "/crawl/" + segment + "/refresh")
 	q := url.Values{}
 	q.Set("key", c.key)
 	endpointURL.RawQuery = q.Encode()
@@ -1135,7 +1163,11 @@ func (c *Client) CrawlRefreshHistory(uuid string, limit int) ([]CrawlerRefreshEn
 		return nil, fmt.Errorf("%w: uuid must be a non-empty string", ErrCrawlerConfig)
 	}
 
-	endpointURL, _ := url.Parse(c.host + "/crawl/" + url.PathEscape(uuid) + "/refresh/history")
+	segment, err := c.idSegment(uuid)
+	if err != nil {
+		return nil, err
+	}
+	endpointURL, _ := url.Parse(c.host + "/crawl/" + segment + "/refresh/history")
 	q := url.Values{}
 	q.Set("key", c.key)
 	if limit > 0 {
@@ -1205,7 +1237,11 @@ func (c *Client) CrawlArtifact(uuid string, artifactType CrawlerArtifactType) (*
 		return nil, fmt.Errorf("%w: artifact type must be 'warc' or 'har', got %q", ErrCrawlerConfig, artifactType)
 	}
 
-	endpointURL, _ := url.Parse(c.host + "/crawl/" + url.PathEscape(uuid) + "/artifact")
+	segment, err := c.idSegment(uuid)
+	if err != nil {
+		return nil, err
+	}
+	endpointURL, _ := url.Parse(c.host + "/crawl/" + segment + "/artifact")
 	q := url.Values{}
 	q.Set("key", c.key)
 	q.Set("type", string(artifactType))

@@ -77,6 +77,14 @@ func (c *Client) HTTPClient() *http.Client {
 	return c.httpClient
 }
 
+// idSegment returns id escaped as one path segment, or ErrInvalidID for "", "." or "..".
+func (c *Client) idSegment(id string) (string, error) {
+	if id == "" || id == "." || id == ".." {
+		return "", fmt.Errorf("%w: got %q", ErrInvalidID, id)
+	}
+	return url.PathEscape(id), nil
+}
+
 // httpClientAtLeast returns the client when its deadline is none or at least
 // timeout, else a shallow copy of it with timeout.
 func (c *Client) httpClientAtLeast(timeout time.Duration) *http.Client {
