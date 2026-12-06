@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `CloudBrowserSession(sessionID)`: one running Cloud Browser session of the key's project and environment, with its
+  `RunID`, as a `CloudBrowserSession`.
+- `CloudBrowserRunInfo(runID)`: a Cloud Browser run's state, its time and bandwidth, and the API credits it costs, as a
+  `CloudBrowserRunInfo`.
+- `CloudBrowserRunStop(runID)`: terminates a Cloud Browser run by its run id. It is sent once.
+
 ## 1.10.0 (2026-12-04)
 
 ### Added

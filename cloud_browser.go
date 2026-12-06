@@ -554,6 +554,112 @@ func (c *Client) CloudBrowserSessions() (map[string]interface{}, error) {
 	return result, nil
 }
 
+// CloudBrowserSession is one running Cloud Browser session.
+type CloudBrowserSession struct {
+	SessionID   string            `json:"session_id"`
+	RunID       string            `json:"run_id"`
+	ProxyPool   string            `json:"proxy_pool"`
+	StartTime   time.Time         `json:"start_time"`
+	RuntimeMs   int64             `json:"runtime_ms"`
+	Timeout     int               `json:"timeout"`
+	AttachedBy  string            `json:"attached_by,omitempty"`
+	AttachedAt  time.Time         `json:"attached_at,omitzero"`
+	Env         string            `json:"env,omitempty"`
+	Project     string            `json:"project,omitempty"`
+	Annotations map[string]string `json:"annotations,omitempty"`
+	StopURL     string            `json:"stop_url,omitempty"`
+	MCPEndpoint string            `json:"mcp_endpoint,omitempty"`
+	VNCEnabled  bool              `json:"vnc_enabled,omitempty"`
+	RTCEnabled  bool              `json:"rtc_enabled,omitempty"`
+	// VNCPassword is the salted form "<project_salt>-<vnc_password>".
+	VNCPassword   string `json:"vnc_password,omitempty"`
+	RTCUsername   string `json:"rtc_username,omitempty"`
+	RTCPassword   string `json:"rtc_password,omitempty"`
+	BandwidthUp   int64  `json:"bandwidth_up"`
+	BandwidthDown int64  `json:"bandwidth_down"`
+}
+
+// CloudBrowserRunInfo is a Cloud Browser run: its state ("running" or "finished"), its time and bandwidth, and the
+// API credits it costs (so far, while it runs).
+type CloudBrowserRunInfo struct {
+	RunID         string    `json:"run_id"`
+	State         string    `json:"state"`
+	StartTime     time.Time `json:"start_time,omitzero"`
+	EndTime       time.Time `json:"end_time,omitzero"`
+	RuntimeMs     uint64    `json:"runtime_ms"`
+	BandwidthUp   uint64    `json:"bandwidth_up"`
+	BandwidthDown uint64    `json:"bandwidth_down"`
+	ProxyPool     string    `json:"proxy_pool"`
+	SessionID     string    `json:"session_id,omitempty"`
+	Success       bool      `json:"success"`
+	ErrorCode     string    `json:"error_code,omitempty"`
+	APICredits    uint32    `json:"api_credits"`
+	NavigatedURLs []string  `json:"navigated_urls,omitempty"`
+	FirstURL      string    `json:"first_url,omitempty"`
+}
+
+// CloudBrowserStopResult is the answer to a run's stop.
+type CloudBrowserStopResult struct {
+	Success   bool   `json:"success"`
+	RunID     string `json:"run_id"`
+	SessionID string `json:"session_id"`
+	Message   string `json:"message"`
+}
+
+// CloudBrowserSession returns one running session of the key's project and environment.
+func (c *Client) CloudBrowserSession(sessionID string) (*CloudBrowserSession, error) {
+	var result CloudBrowserSession
+	if err := c.cloudBrowserDoJSON(http.MethodGet, "/session/"+url.PathEscape(sessionID), "session", &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// CloudBrowserRunInfo returns a run's state, its time and bandwidth, and the API credits it costs.
+func (c *Client) CloudBrowserRunInfo(runID string) (*CloudBrowserRunInfo, error) {
+	var result CloudBrowserRunInfo
+	if err := c.cloudBrowserDoJSON(http.MethodGet, "/run/"+url.PathEscape(runID)+"/info", "run info", &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// CloudBrowserRunStop terminates a run. A stop that already went through answers 404.
+func (c *Client) CloudBrowserRunStop(runID string) (*CloudBrowserStopResult, error) {
+	var result CloudBrowserStopResult
+	if err := c.cloudBrowserDoJSON(http.MethodPost, "/run/"+url.PathEscape(runID)+"/stop", "run stop", &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// cloudBrowserDoJSON sends one request to the Cloud Browser API, once, and decodes its 200 answer into out.
+func (c *Client) cloudBrowserDoJSON(method, path, op string, out any) error {
+	reqURL := fmt.Sprintf("%s%s?key=%s", c.cloudBrowserRESTHost(), path, url.QueryEscape(c.key))
+
+	req, err := http.NewRequest(method, reqURL, nil)
+	if err != nil {
+		return fmt.Errorf("failed to create %s request: %w", op, err)
+	}
+	req.Header.Set("User-Agent", sdkUserAgent)
+
+	resp, err := c.do(req)
+	if err != nil {
+		return fmt.Errorf("%s request failed: %w", op, err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("%s failed with status %d: %s", op, resp.StatusCode, string(body))
+	}
+
+	if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+		return fmt.Errorf("failed to decode %s response: %w", op, err)
+	}
+	return nil
+}
+
 // CloudBrowserExtensionList lists all browser extensions for the account.
 func (c *Client) CloudBrowserExtensionList() (map[string]interface{}, error) {
 	host := c.cloudBrowserRESTHost()
