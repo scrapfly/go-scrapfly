@@ -12,6 +12,8 @@
 
 ### Fixed
 
+- `StartCrawl` sends the crawl create once: a retry after a 5xx or a dropped connection could start a second crawl of
+  the same seed.
 - Every call that puts an id into its path (an alert, a Cloud Browser session, run, extension, vault or vault item, a
   crawl, a schedule) returns an error wrapping the new `ErrInvalidID` before any request for an id of `"."` or `".."`:
   `CloudBrowserVaultItemDelete(vaultID, "..")` sent `DELETE /vault/{vaultID}/item/..`, which a server that resolves dot

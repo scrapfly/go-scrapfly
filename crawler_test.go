@@ -625,6 +625,51 @@ func TestClient_StartCrawl_CrawlerResourceErrorWraps(t *testing.T) {
 	}
 }
 
+func TestTheCrawlCreateIsSentOnce(t *testing.T) {
+	configs := []struct {
+		name   string
+		config *CrawlerConfig
+	}{
+		{"json", &CrawlerConfig{URL: "https://web-scraping.dev"}},
+		{"url list", &CrawlerConfig{URLList: []string{"https://web-scraping.dev/product/1"}}},
+	}
+	// Each failure with the status of the *APIError it returns; a closed connection returns a transport error.
+	failures := []struct {
+		name   string
+		status int
+	}{
+		{"bad gateway", http.StatusBadGateway},
+		{"connection closed", closeWithNoAnswer},
+	}
+	for _, config := range configs {
+		for _, failure := range failures {
+			t.Run(config.name+"/"+failure.name, func(t *testing.T) {
+				client, api := newCloudBrowserAPI(t, failure.status, `{"message":"bad gateway"}`)
+
+				_, err := client.StartCrawl(config.config)
+
+				if err == nil {
+					t.Fatal("no error")
+				}
+				var apiErr *APIError
+				isAPIError := errors.As(err, &apiErr)
+				switch {
+				case failure.status == closeWithNoAnswer && isAPIError:
+					t.Errorf("error %v, want a transport error", err)
+				case failure.status != closeWithNoAnswer && (!isAPIError || apiErr.HTTPStatusCode != failure.status):
+					t.Errorf("error %T %v, want an *APIError of status %d", err, err, failure.status)
+				}
+				if strings.Contains(err.Error(), "KEY") {
+					t.Errorf("error %q holds the API key", err)
+				}
+				if seen := api.requests(); len(seen) != 1 {
+					t.Errorf("requests %q, want one", seen)
+				}
+			})
+		}
+	}
+}
+
 func TestClient_CrawlStatus_ParsesResponse(t *testing.T) {
 	client := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		if !strings.HasSuffix(r.URL.Path, "/abc-123/status") {

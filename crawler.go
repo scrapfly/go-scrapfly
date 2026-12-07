@@ -23,6 +23,8 @@ import (
 // (not URL query params like Scrape) because the Crawler API takes a richer
 // structured config. The API key is still sent via the `key` query parameter.
 //
+// The request is sent once, with no retry.
+//
 // Example:
 //
 //	config := &scrapfly.CrawlerConfig{
@@ -71,15 +73,11 @@ func (c *Client) StartCrawl(config *CrawlerConfig) (*CrawlerStartResponse, error
 	if err != nil {
 		return nil, err
 	}
-	// GetBody enables retry: fetchWithRetry re-reads the body on each attempt.
-	req.GetBody = func() (io.ReadCloser, error) {
-		return io.NopCloser(bytes.NewReader(body)), nil
-	}
 	req.Header.Set("User-Agent", sdkUserAgent)
 	req.Header.Set("Content-Type", contentType)
 	req.Header.Set("Accept", "application/json")
 
-	resp, err := fetchWithRetry(c.httpClient, req, defaultRetries, defaultDelay)
+	resp, err := c.do(req)
 	if err != nil {
 		return nil, err
 	}
