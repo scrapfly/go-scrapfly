@@ -140,6 +140,9 @@ func TestAnEmptyOrDotSegmentIDIsRefusedBeforeAnyRequest(t *testing.T) {
 				if err == nil {
 					t.Fatalf("no error for the id %q", id.id)
 				}
+				if want == nil && errors.Is(err, ErrInvalidID) {
+					t.Errorf("error %v, want the call's own error, not %v", err, ErrInvalidID)
+				}
 				if want != nil && !errors.Is(err, want) {
 					t.Errorf("error %v, want %v", err, want)
 				}

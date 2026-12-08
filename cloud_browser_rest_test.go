@@ -61,7 +61,8 @@ func newCloudBrowserAPI(t *testing.T, status int, body string) (*Client, *cloudB
 	return client, api
 }
 
-// cloudBrowserCalls holds ids with a space, a slash and a question mark, which the path must escape.
+// cloudBrowserCalls holds ids with a space, a slash and a question mark, which the path must escape, and an id of dots
+// only that is no dot segment, which the path carries as it is.
 var cloudBrowserCalls = []struct {
 	name    string
 	op      string
@@ -116,6 +117,14 @@ var cloudBrowserCalls = []struct {
 		answer:  `{"run_id":"run-2","state":"finished","success":false,"error_code":"ERR::BROWSER::SESSION_TIMEOUT"}`,
 		call:    func(c *Client) (any, error) { return c.CloudBrowserRunInfo("run-2") },
 		want:    &CloudBrowserRunInfo{RunID: "run-2", State: "finished", ErrorCode: "ERR::BROWSER::SESSION_TIMEOUT"},
+	},
+	{
+		name:    "run info of an id of three dots",
+		op:      "run info",
+		request: "GET /run/.../info key=" + cloudBrowserKey + " ua=Scrapfly-Go-SDK",
+		answer:  `{"run_id":"...","state":"running"}`,
+		call:    func(c *Client) (any, error) { return c.CloudBrowserRunInfo("...") },
+		want:    &CloudBrowserRunInfo{RunID: "...", State: "running"},
 	},
 	{
 		name:    "run stop",
