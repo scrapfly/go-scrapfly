@@ -3,6 +3,7 @@ package scrapfly
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -43,7 +44,7 @@ type CloudBrowserConfig struct {
 	Languages    []string `json:"languages,omitempty"`
 	Session      string   `json:"session,omitempty"`
 	ShareCDP     bool     `json:"share_cdp,omitempty"` // Join an existing named browser on a new tab.
-	Timeout      int      `json:"timeout,omitempty"` // Session timeout in seconds (default 900)
+	Timeout      int      `json:"timeout,omitempty"`   // Session timeout in seconds (default 900)
 	BlockImages  bool     `json:"block_images,omitempty"`
 	BlockStyles  bool     `json:"block_styles,omitempty"`
 	BlockFonts   bool     `json:"block_fonts,omitempty"`
@@ -139,6 +140,29 @@ type CloudBrowserConfig struct {
 	// CloudBrowserDownloads. See
 	// https://scrapfly.io/docs/cloud-browser-api/file-downloads#large-downloads
 	DownloadsStream bool `json:"downloads_stream,omitempty"`
+
+	// BasicAuth sends the API key in an Authorization: Basic header
+	// (CloudBrowserHeader) instead of the api_key query parameter.
+	BasicAuth bool `json:"basic_auth,omitempty"`
+}
+
+// WebSocketHeader returns the headers of the WebSocket handshake: with
+// BasicAuth, an Authorization: Basic header holding base64("<apiKey>:");
+// otherwise an empty header.
+func (cfg *CloudBrowserConfig) WebSocketHeader(apiKey string) http.Header {
+	header := http.Header{}
+	if cfg == nil || !cfg.BasicAuth {
+		return header
+	}
+	header.Set("Authorization", "Basic "+base64.StdEncoding.EncodeToString([]byte(apiKey+":")))
+	return header
+}
+
+// CloudBrowserHeader returns the headers of the Cloud Browser WebSocket
+// handshake for config, using this client's api key: pass them to the
+// WebSocket dialer with the URL CloudBrowser returns.
+func (c *Client) CloudBrowserHeader(config *CloudBrowserConfig) http.Header {
+	return config.WebSocketHeader(c.key)
 }
 
 // ProjectSalt returns the deterministic project salt for an api key
@@ -175,7 +199,9 @@ func (c *Client) CloudBrowserVNCPassword(config *CloudBrowserConfig) (string, er
 	return config.VNCClientPassword(c.key)
 }
 
-// CloudBrowser returns the Cloud Browser WebSocket connection URL.
+// CloudBrowser returns the Cloud Browser WebSocket connection URL. With
+// config.BasicAuth the URL carries no api key: send CloudBrowserHeader on the
+// handshake.
 //
 // On rejection the server sends a JSON error frame then a close frame
 // with code 1008/1011/1013 and a "ERR::BROWSER::CODE: reason" string.
@@ -187,7 +213,9 @@ func (c *Client) CloudBrowser(config *CloudBrowserConfig) string {
 	}
 
 	params := url.Values{}
-	params.Set("api_key", c.key)
+	if config == nil || !config.BasicAuth {
+		params.Set("api_key", c.key)
+	}
 
 	if config != nil {
 		if config.ProxyPool != "" {

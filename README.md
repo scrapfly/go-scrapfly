@@ -147,5 +147,15 @@ if errors.Is(err, scrapfly.ErrUnblockerBypassFailed) {
 }
 ```
 
+## Cloud Browser key in an Authorization header
+
+The API key goes in the `api_key` query parameter of the WebSocket URL by default. With `BasicAuth: true`, it goes in
+an `Authorization: Basic` header instead, and the URL carries no key:
+
+```go
+config := &scrapfly.CloudBrowserConfig{BasicAuth: true}
+conn, _, err := websocket.DefaultDialer.Dial(client.CloudBrowser(config), client.CloudBrowserHeader(config))
+```
+
 ## Full Documentation
 * Please refer to the [Scrapfly API documentation](https://scrapfly.io/docs) for full documentation and examples.
