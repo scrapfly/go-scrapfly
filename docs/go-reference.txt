@@ -367,6 +367,9 @@ var (
 	// ErrUnexpectedResponseFormat indicates the server returned a Content-Type the SDK didn't expect.
 	// Used for example when GET /crawl/{uuid}/urls returns JSON instead of streaming text.
 	ErrUnexpectedResponseFormat = errors.New("unexpected response format")
+
+	// ErrInvalidID indicates an id the SDK refuses to put into a path: "", "." or "..".
+	ErrInvalidID = errors.New(`invalid id, must not be empty, "." or ".."`)
 )
     Sentinel errors for the Scrapfly client. These errors can be used with
     errors.Is() for error checking.
@@ -970,7 +973,9 @@ func (c *Client) Classify(ctx context.Context, req *ClassifyRequest) (*ClassifyR
     contract.
 
 func (c *Client) CloudBrowser(config *CloudBrowserConfig) string
-    CloudBrowser returns the Cloud Browser WebSocket connection URL.
+    CloudBrowser returns the Cloud Browser WebSocket connection URL. With
+    config.BasicAuth the URL carries no api key: send CloudBrowserHeader on the
+    handshake.
 
     On rejection the server sends a JSON error frame then a close frame
     with code 1008/1011/1013 and a "ERR::BROWSER::CODE: reason" string.
@@ -989,6 +994,11 @@ func (c *Client) CloudBrowserExtensionUpload(filePath string) (map[string]interf
     CloudBrowserExtensionUpload uploads a browser extension from a local .zip or
     .crx file.
 
+func (c *Client) CloudBrowserHeader(config *CloudBrowserConfig) http.Header
+    CloudBrowserHeader returns the headers of the Cloud Browser WebSocket
+    handshake for config, using this client's api key: pass them to the
+    WebSocket dialer with the URL CloudBrowser returns.
+
 func (c *Client) CloudBrowserPlayback(runID string) (map[string]interface{}, error)
     CloudBrowserPlayback returns debug recording metadata for a given run ID.
     The response carries `available`, `status` (one of `ready`, `uploading`,
@@ -997,8 +1007,21 @@ func (c *Client) CloudBrowserPlayback(runID string) (map[string]interface{}, err
 func (c *Client) CloudBrowserProjectSalt() string
     CloudBrowserProjectSalt returns the project salt for this client's api key.
 
+func (c *Client) CloudBrowserRunInfo(runID string) (*CloudBrowserRunInfo, error)
+    CloudBrowserRunInfo returns a run's state, its time and bandwidth, and the
+    API credits it costs.
+
+func (c *Client) CloudBrowserRunStop(runID string) (*CloudBrowserStopResult, error)
+    CloudBrowserRunStop terminates a run. A stop that already went through
+    answers 404.
+
+func (c *Client) CloudBrowserSession(sessionID string) (*CloudBrowserSession, error)
+    CloudBrowserSession returns one running session of the key's project and
+    environment.
+
 func (c *Client) CloudBrowserSessionStop(sessionID string) error
-    CloudBrowserSessionStop terminates a browser session.
+    CloudBrowserSessionStop terminates a browser session. It is sent once:
+    a stop that went through answers 404 when it is sent again.
 
 func (c *Client) CloudBrowserSessions() (map[string]interface{}, error)
     CloudBrowserSessions lists all running Cloud Browser sessions.
@@ -1660,6 +1683,8 @@ func (c *Client) StartCrawl(config *CrawlerConfig) (*CrawlerStartResponse, error
     (not URL query params like Scrape) because the Crawler API takes a richer
     structured config. The API key is still sent via the `key` query parameter.
 
+    The request is sent once, with no retry.
+
     Example:
 
         config := &scrapfly.CrawlerConfig{
@@ -1821,6 +1846,10 @@ type CloudBrowserConfig struct {
 	// CloudBrowserDownloads. See
 	// https://scrapfly.io/docs/cloud-browser-api/file-downloads#large-downloads
 	DownloadsStream bool `json:"downloads_stream,omitempty"`
+
+	// BasicAuth sends the API key in an Authorization: Basic header
+	// (CloudBrowserHeader) instead of the api_key query parameter.
+	BasicAuth bool `json:"basic_auth,omitempty"`
 }
     CloudBrowserConfig configures a Cloud Browser session.
 
@@ -1833,6 +1862,11 @@ func (cfg *CloudBrowserConfig) VNCClientPassword(apiKey string) (string, error)
     at allocation. The WebSocket endpoint /run/<run_id>/vnc takes the raw
     VNCPassword instead. Returns ErrVNCNotConfigured when the config carries no
     VNC credential to salt.
+
+func (cfg *CloudBrowserConfig) WebSocketHeader(apiKey string) http.Header
+    WebSocketHeader returns the headers of the WebSocket handshake: with
+    BasicAuth, an Authorization: Basic header holding base64("<apiKey>:");
+    otherwise an empty header.
 
 type CloudBrowserDownloads struct {
 
@@ -1899,6 +1933,59 @@ type CloudBrowserMonitoringOptions struct {
     CloudBrowserMonitoringOptions configures Cloud Browser monitoring queries.
     Cloud Browser is session-based with a distinct shape from the request-based
     products (no domain/target, no include_webhook).
+
+type CloudBrowserRunInfo struct {
+	RunID         string    `json:"run_id"`
+	State         string    `json:"state"`
+	StartTime     time.Time `json:"start_time,omitzero"`
+	EndTime       time.Time `json:"end_time,omitzero"`
+	RuntimeMs     uint64    `json:"runtime_ms"`
+	BandwidthUp   uint64    `json:"bandwidth_up"`
+	BandwidthDown uint64    `json:"bandwidth_down"`
+	ProxyPool     string    `json:"proxy_pool"`
+	SessionID     string    `json:"session_id,omitempty"`
+	Success       bool      `json:"success"`
+	ErrorCode     string    `json:"error_code,omitempty"`
+	APICredits    uint32    `json:"api_credits"`
+	NavigatedURLs []string  `json:"navigated_urls,omitempty"`
+	FirstURL      string    `json:"first_url,omitempty"`
+}
+    CloudBrowserRunInfo is a Cloud Browser run: its state ("running" or
+    "finished"), its time and bandwidth, and the API credits it costs (so far,
+    while it runs).
+
+type CloudBrowserSession struct {
+	SessionID   string            `json:"session_id"`
+	RunID       string            `json:"run_id"`
+	ProxyPool   string            `json:"proxy_pool"`
+	StartTime   time.Time         `json:"start_time"`
+	RuntimeMs   int64             `json:"runtime_ms"`
+	Timeout     int               `json:"timeout"`
+	AttachedBy  string            `json:"attached_by,omitempty"`
+	AttachedAt  time.Time         `json:"attached_at,omitzero"`
+	Env         string            `json:"env,omitempty"`
+	Project     string            `json:"project,omitempty"`
+	Annotations map[string]string `json:"annotations,omitempty"`
+	StopURL     string            `json:"stop_url,omitempty"`
+	MCPEndpoint string            `json:"mcp_endpoint,omitempty"`
+	VNCEnabled  bool              `json:"vnc_enabled,omitempty"`
+	RTCEnabled  bool              `json:"rtc_enabled,omitempty"`
+	// VNCPassword is the salted form "<project_salt>-<vnc_password>".
+	VNCPassword   string `json:"vnc_password,omitempty"`
+	RTCUsername   string `json:"rtc_username,omitempty"`
+	RTCPassword   string `json:"rtc_password,omitempty"`
+	BandwidthUp   int64  `json:"bandwidth_up"`
+	BandwidthDown int64  `json:"bandwidth_down"`
+}
+    CloudBrowserSession is one running Cloud Browser session.
+
+type CloudBrowserStopResult struct {
+	Success   bool   `json:"success"`
+	RunID     string `json:"run_id"`
+	SessionID string `json:"session_id"`
+	Message   string `json:"message"`
+}
+    CloudBrowserStopResult is the answer to a run's stop.
 
 type CompressionFormat string
     CompressionFormat specifies the compression format for document body.
