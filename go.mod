@@ -16,6 +16,6 @@ require github.com/vmihailenco/tagparser/v2 v2.0.0 // indirect
 
 require (
 	github.com/andybalholm/cascadia v1.3.3 // indirect
-	github.com/google/jsonschema-go v0.4.3
+	github.com/google/jsonschema-go v0.4.4
 	golang.org/x/net v0.47.0 // indirect
 )
