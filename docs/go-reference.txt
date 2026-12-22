@@ -2027,7 +2027,7 @@ type ConfigData struct {
 	DNS                bool     `json:"dns"`
 	ASP                bool     `json:"asp"`
 	Debug              bool     `json:"debug"`
-	ProxyPool          string   `json:"proxy_pool"` // the pool the way the account reads it, see ProxyContext.Pool
+	ProxyPool          string   `json:"proxy_pool"` // the proxy pool of the request, may be empty
 	Session            *string  `json:"session"`
 	SessionStickyProxy bool     `json:"session_sticky_proxy"`
 	Tags               []string `json:"tags"`
@@ -3584,7 +3584,7 @@ type ProxyContext struct {
 	Country  string `json:"country"`
 	Identity string `json:"identity"`
 	Network  string `json:"network"`
-	// Pool is the proxy pool the request ran on.
+	// Pool may be empty: read the proxy pool from ConfigData.ProxyPool.
 	Pool string `json:"pool"`
 }
     ProxyContext contains information about the proxy used for the request.

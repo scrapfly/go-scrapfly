@@ -93,10 +93,8 @@ func TestCrawlerConfigSendsPoolWithoutASP(t *testing.T) {
 	}
 }
 
-// The answer names the pool the way the account reads it, in the config echo
-// and in context.proxy alike: a legacy public_residential_pool order with
-// asp=true reads unblocker_ultra. It carries no unblocker_tier, so ConfigData
-// declares none.
+// ScrapeResult decodes config.proxy_pool and context.proxy.pool as sent, and
+// ConfigData declares no unblocker_tier.
 func TestScrapeResultDecodesCustomerPoolName(t *testing.T) {
 	var result ScrapeResult
 	if err := json.Unmarshal([]byte(`{
