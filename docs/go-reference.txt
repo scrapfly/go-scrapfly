@@ -1452,6 +1452,9 @@ func (c *Client) Extract(config *ExtractionConfig) (*ExtractionResult, error)
 
     The request waits at least 165s; a longer client Timeout, or none, is kept.
 
+    With a Webhook, the result holds the JobUUID alone: the data is delivered to
+    the webhook.
+
     Example:
 
         config := &scrapfly.ExtractionConfig{
@@ -3242,6 +3245,8 @@ type ExtractionResult struct {
 	ContentType string `json:"content_type"`
 	// DataQuality indicates the quality/confidence of the extraction (if available).
 	DataQuality interface{} `json:"data_quality,omitempty"`
+	// JobUUID is the job of an extraction with a webhook: the data is delivered to the webhook, and the other fields are empty.
+	JobUUID string `json:"job_uuid,omitempty"`
 }
     ExtractionResult represents the result of a data extraction request.
 
