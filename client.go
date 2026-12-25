@@ -635,6 +635,8 @@ func (c *Client) Screenshot(config *ScreenshotConfig) (*ScreenshotResult, error)
 //
 // The request waits at least 165s; a longer client Timeout, or none, is kept.
 //
+// With a Webhook, the result holds the JobUUID alone: the data is delivered to the webhook.
+//
 // Example:
 //
 //	config := &scrapfly.ExtractionConfig{
@@ -680,6 +682,15 @@ func (c *Client) Extract(config *ExtractionConfig) (*ExtractionResult, error) {
 	bodyBytes, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read response body: %w", err)
+	}
+	// 201: an extraction with a webhook, delivered to it later.
+	if resp.StatusCode == http.StatusCreated {
+		var enqueued struct {
+			JobUUID string `json:"job_uuid"`
+		}
+		if json.Unmarshal(bodyBytes, &enqueued) == nil && enqueued.JobUUID != "" {
+			return &ExtractionResult{JobUUID: enqueued.JobUUID}, nil
+		}
 	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, c.handleAPIErrorResponse(resp, bodyBytes)

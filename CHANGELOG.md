@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `ExtractionResult.JobUUID`: the job of an extraction with a webhook.
+
+### Fixed
+
+- `Extract` with a `Webhook` returns the queued job in `JobUUID`, with no data: the data goes to the webhook. The API's
+  201 was returned as an error although the extraction was queued.
+
 ## 1.11.0 (2026-12-09)
 
 ### Added

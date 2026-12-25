@@ -87,6 +87,8 @@ type ExtractionResult struct {
 	ContentType string `json:"content_type"`
 	// DataQuality indicates the quality/confidence of the extraction (if available).
 	DataQuality interface{} `json:"data_quality,omitempty"`
+	// JobUUID is the job of an extraction with a webhook: the data is delivered to the webhook, and the other fields are empty.
+	JobUUID string `json:"job_uuid,omitempty"`
 }
 
 // errorResponse is used to unmarshal generic API errors.
