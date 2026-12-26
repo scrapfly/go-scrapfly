@@ -19,7 +19,8 @@ type ScheduleRecurrence struct {
 }
 
 type ScheduleEnd struct {
-	Type  string  `json:"type"` // "date" | "count"
+	Type string `json:"type"` // "date" | "count"
+	// Date is 2027-01-31, or RFC 3339 with its zone, 2027-01-31T09:00:00Z.
 	Date  *string `json:"date,omitempty"`
 	Count *int    `json:"count,omitempty"`
 }
