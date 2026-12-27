@@ -1665,8 +1665,8 @@ func (c *Client) SetHTTPClient(httpClient *http.Client)
     A longer Timeout, or none, is kept for those calls too.
 
     Its CheckRedirect is asked for every redirect a call follows. Scrape and
-    ScrapeProxified follow only the host's own, from http to https, and return
-    the redirect of the scraped page without asking.
+    ScrapeProxified follow only the host's own, from http to https, when it
+    keeps the method and the body, and return any other without asking.
 
     Passing nil is a no-op.
 
