@@ -223,6 +223,9 @@ func (c *Client) VerifyAPIKey() (*VerifyAPIKeyResult, error) {
 //   - Screenshot capture
 //   - Data extraction
 //
+// The request is sent again only when the connection was never made. Over HTTP/1.1, net/http may itself send a GET once
+// more when a reused connection drops before the answer, and the call can be charged twice. Over HTTP/2 it does not.
+//
 // Example:
 //
 //	config := &scrapfly.ScrapeConfig{
@@ -269,7 +272,7 @@ func (c *Client) Scrape(config *ScrapeConfig) (*ScrapeResult, error) {
 	req.Header.Set("Accept", "application/json")
 
 	resp, err := c.returnRedirect(func(client *http.Client) (*http.Response, error) {
-		return fetchWithRetry(client, req, defaultRetries, defaultDelay)
+		return fetchCharged(client, req, defaultRetries, defaultDelay)
 	})
 	if err != nil {
 		return nil, err
@@ -598,6 +601,9 @@ func (c *Client) ConcurrentScrape(configs []*ScrapeConfig, concurrencyLimit int)
 //   - Dark mode
 //   - Banner blocking
 //
+// The request is sent again only when the connection was never made. Over HTTP/1.1, net/http may itself send a GET once
+// more when a reused connection drops before the answer, and the call can be charged twice. Over HTTP/2 it does not.
+//
 // Example:
 //
 //	config := &scrapfly.ScreenshotConfig{
@@ -626,7 +632,7 @@ func (c *Client) Screenshot(config *ScreenshotConfig) (*ScreenshotResult, error)
 	}
 	req.Header.Set("User-Agent", sdkUserAgent)
 
-	resp, err := fetchWithRetry(c.httpClient, req, defaultRetries, defaultDelay)
+	resp, err := fetchCharged(c.httpClient, req, defaultRetries, defaultDelay)
 	if err != nil {
 		return nil, err
 	}
@@ -698,7 +704,7 @@ func (c *Client) Extract(config *ExtractionConfig) (*ExtractionResult, error) {
 		req.Header.Set("Content-Encoding", string(config.DocumentCompressionFormat))
 	}
 
-	resp, err := fetchWithRetry(c.httpClientAtLeast(extractionTimeout), req, defaultRetries, defaultDelay)
+	resp, err := fetchCharged(c.httpClientAtLeast(extractionTimeout), req, defaultRetries, defaultDelay)
 	if err != nil {
 		return nil, err
 	}

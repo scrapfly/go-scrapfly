@@ -8,9 +8,12 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptrace"
 	"net/url"
 	"reflect"
+	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -182,7 +185,24 @@ func withoutKey(rawURL string) string {
 // A timeout after the connection was made is returned at once, without a retry.
 // The request body must support re-reading via req.GetBody for retries to work properly.
 func fetchWithRetry(client *http.Client, req *http.Request, retries int, delay time.Duration) (*http.Response, error) {
+	return fetch(client, req, retries, delay, true)
+}
+
+// fetchCharged is fetchWithRetry for a request that is charged each time it runs: it is sent again only when the
+// connection was never made. A 5xx answer is returned as it is.
+// net/http itself sends a GET again when a reused HTTP/1.1 connection drops before the answer; over HTTP/2 it does not.
+func fetchCharged(client *http.Client, req *http.Request, retries int, delay time.Duration) (*http.Response, error) {
+	return fetch(client, req, retries, delay, false)
+}
+
+// fetch sends req up to retries times. Unless it is repeatable, it is sent again only when the connection was never made.
+func fetch(client *http.Client, req *http.Request, retries int, delay time.Duration, repeatable bool) (*http.Response, error) {
 	var lastErr error
+	// sent: a redirect is followed after a request was sent, so a dial that fails there is no reason to send it again.
+	// It may be set before the bytes leave: the call is then sent less often, never twice.
+	var sent atomic.Bool
+	trace := &httptrace.ClientTrace{WroteHeaders: func() { sent.Store(true) }}
+	req = req.WithContext(httptrace.WithClientTrace(req.Context(), trace))
 
 	for attempt := 0; attempt < retries; attempt++ {
 		if attempt > 0 {
@@ -204,7 +224,7 @@ func fetchWithRetry(client *http.Client, req *http.Request, retries int, delay t
 
 		resp, err := doWithoutKey(client, req)
 		if err != nil {
-			if isResponseTimeout(err) {
+			if isResponseTimeout(err) || !repeatable && (sent.Load() || !isDialError(err)) {
 				return nil, err
 			}
 			lastErr = err
@@ -212,7 +232,7 @@ func fetchWithRetry(client *http.Client, req *http.Request, retries int, delay t
 			continue
 		}
 
-		if resp.StatusCode >= 500 && resp.StatusCode < 600 {
+		if repeatable && resp.StatusCode >= 500 && resp.StatusCode < 600 {
 			resp.Body.Close() // Close body to prevent resource leaks
 			lastErr = (&APIError{Message: "server error", HTTPStatusCode: resp.StatusCode}).withScrapeLog(resp.Header)
 			DefaultLogger.Debug("request failed with status", resp.StatusCode, "retrying...")
@@ -224,12 +244,18 @@ func fetchWithRetry(client *http.Client, req *http.Request, retries int, delay t
 	return nil, lastErr
 }
 
+// isDialError reports whether the connection was never made, to the API or to the proxy in front of it, so that nothing
+// was sent.
+func isDialError(err error) bool {
+	var opErr *net.OpError
+	return errors.As(err, &opErr) && slices.Contains([]string{"dial", "proxyconnect", "socks connect"}, opErr.Op)
+}
+
 // isResponseTimeout reports whether the deadline (http.Client.Timeout, a read timeout or the
 // request context's) ran out after the connection was made. A dial timeout is left out: that
 // request never reached the API, so retrying it starts nothing twice.
 func isResponseTimeout(err error) bool {
-	var opErr *net.OpError
-	if errors.As(err, &opErr) && opErr.Op == "dial" {
+	if isDialError(err) {
 		return false
 	}
 	if errors.Is(err, context.DeadlineExceeded) {

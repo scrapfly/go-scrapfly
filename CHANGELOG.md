@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- `Scrape`, `Screenshot`, `Extract` and `CrawlsSearch` are sent again only when the connection was never made. They were
+  sent up to 3 times after a 5xx answer or a dropped connection too, so one call could be charged twice. A 5xx now
+  returns at once, as an `*APIError` with the API's own message and code. Over HTTP/1.1, Go's `net/http` may itself send
+  the `GET` of `Scrape` or `Screenshot` once more when a reused connection drops before the answer. Over HTTP/2, which the
+  default client asks for, it does not.
+- An error of the crawler wraps the `*APIError` of the answer beside `ErrCrawlerFailed`.
+
 ## 1.14.0 (2026-12-27)
 
 ### Added

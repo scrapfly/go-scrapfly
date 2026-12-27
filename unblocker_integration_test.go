@@ -65,9 +65,9 @@
 //
 // The count is asserted rather than asserted-about: an instrumented
 // RoundTripper counts every HTTP attempt that actually leaves the process, so
-// Client.Scrape's internal fetchWithRetry (3 attempts on 5xx or on a transport
-// error, including a timeout on a slow ASP scrape) cannot silently multiply
-// the bill behind a confident "5 legs" summary.
+// Client.Scrape's internal fetchCharged (3 attempts when the connection is
+// never made) cannot silently multiply the count behind a confident "5 legs"
+// summary.
 //
 // SCRAPFLY_SKIP_BILLABLE=1 runs only the two cheap legs, for debugging the
 // harness itself. The test then reports SKIP rather than PASS, so a
@@ -116,7 +116,7 @@ const throttleBackoff = 60 * time.Second
 // internally; calling it a second time from the test would only restate the
 // unit matrix and would miss anything client.go appends to the URL after the
 // params are built. It is also the only honest way to count billable calls:
-// fetchWithRetry sits INSIDE Client.Scrape, so counting Scrape invocations
+// fetchCharged sits INSIDE Client.Scrape, so counting Scrape invocations
 // counts logical legs, not requests.
 type recordingTransport struct {
 	inner http.RoundTripper
@@ -504,10 +504,10 @@ func TestIntegrationUnblockerAliasMatrix(t *testing.T) {
 
 	// --- Phase 5: what the run actually cost, counted at the socket.
 	//
-	// dispatched legs, not "legs I meant to send": fetchWithRetry lives inside
-	// Client.Scrape and re-issues on 5xx AND on transport errors (a timeout on
-	// a slow anti-bot scrape included), so a leg can silently become three
-	// requests. Counting Scrape calls would report 4 while 12 were billed.
+	// dispatched legs, not "legs I meant to send": fetchCharged lives inside
+	// Client.Scrape and re-issues a request whose connection was never made, so
+	// a leg can become three requests. Counting Scrape calls would report 4 for
+	// up to 12 tried.
 	wantAttempts := dispatched
 	if rawRan {
 		wantAttempts++

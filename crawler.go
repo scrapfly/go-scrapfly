@@ -570,7 +570,7 @@ func (c *Client) CrawlsSearch(crawlIDs []string, query string, opts *CrawlSearch
 	req.Header.Set("User-Agent", sdkUserAgent)
 	req.Header.Set("Accept", "application/json")
 
-	resp, err := fetchWithRetry(c.httpClient, req, defaultRetries, defaultDelay)
+	resp, err := fetchCharged(c.httpClient, req, defaultRetries, defaultDelay)
 	if err != nil {
 		return nil, err
 	}
@@ -1293,7 +1293,7 @@ func (c *Client) handleCrawlerErrorResponse(resp *http.Response, body []byte) er
 
 	// Map crawler-resource errors to ErrCrawlerFailed sentinel.
 	if strings.Contains(envelope.Code, "::CRAWLER::") {
-		return fmt.Errorf("%w: %s", ErrCrawlerFailed, apiErr)
+		return fmt.Errorf("%w: %w", ErrCrawlerFailed, apiErr)
 	}
 	return apiErr
 }
