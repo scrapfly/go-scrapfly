@@ -21,7 +21,7 @@ import (
 //
 // This corresponds to `POST /crawl`. The config is serialized as a JSON body
 // (not URL query params like Scrape) because the Crawler API takes a richer
-// structured config. The API key is still sent via the `key` query parameter.
+// structured config.
 //
 // The request is sent once, with no retry.
 //
@@ -65,11 +65,8 @@ func (c *Client) StartCrawl(config *CrawlerConfig) (*CrawlerStartResponse, error
 	}
 
 	endpointURL, _ := url.Parse(c.host + "/crawl")
-	q := url.Values{}
-	q.Set("key", c.key)
-	endpointURL.RawQuery = q.Encode()
 
-	req, err := http.NewRequest("POST", endpointURL.String(), bytes.NewReader(body))
+	req, err := c.newRequest("POST", endpointURL.String(), bytes.NewReader(body))
 	if err != nil {
 		return nil, err
 	}
@@ -116,11 +113,8 @@ func (c *Client) CrawlStatus(uuid string) (*CrawlerStatus, error) {
 		return nil, err
 	}
 	endpointURL, _ := url.Parse(c.host + "/crawl/" + segment + "/status")
-	q := url.Values{}
-	q.Set("key", c.key)
-	endpointURL.RawQuery = q.Encode()
 
-	req, err := http.NewRequest("GET", endpointURL.String(), nil)
+	req, err := c.newRequest("GET", endpointURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -194,7 +188,6 @@ func (c *Client) CrawlURLs(uuid string, opts *CrawlURLsOptions) (*CrawlerURLs, e
 	}
 	endpointURL, _ := url.Parse(c.host + "/crawl/" + segment + "/urls")
 	q := url.Values{}
-	q.Set("key", c.key)
 	q.Set("page", strconv.Itoa(page))
 	q.Set("per_page", strconv.Itoa(perPage))
 	if opts.Status != "" {
@@ -202,7 +195,7 @@ func (c *Client) CrawlURLs(uuid string, opts *CrawlURLsOptions) (*CrawlerURLs, e
 	}
 	endpointURL.RawQuery = q.Encode()
 
-	req, err := http.NewRequest("GET", endpointURL.String(), nil)
+	req, err := c.newRequest("GET", endpointURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -343,7 +336,6 @@ func (c *Client) crawlContentsRaw(uuid string, opts *CrawlContentsOptions) ([]by
 	}
 	endpointURL, _ := url.Parse(c.host + "/crawl/" + segment + "/contents")
 	q := url.Values{}
-	q.Set("key", c.key)
 	// Server query param is `formats` (plural), not `format`. The public docs
 	// say `format` but the actual server only accepts `formats` — discovered
 	// during the TS/Python SDK port.
@@ -362,7 +354,7 @@ func (c *Client) crawlContentsRaw(uuid string, opts *CrawlContentsOptions) ([]by
 	}
 	endpointURL.RawQuery = q.Encode()
 
-	req, err := http.NewRequest("GET", endpointURL.String(), nil)
+	req, err := c.newRequest("GET", endpointURL.String(), nil)
 	if err != nil {
 		return nil, "", err
 	}
@@ -424,7 +416,6 @@ func (c *Client) CrawlContentsBatch(uuid string, urls []string, formats []Crawle
 	}
 	endpointURL, _ := url.Parse(c.host + "/crawl/" + segment + "/contents/batch")
 	q := url.Values{}
-	q.Set("key", c.key)
 	formatStrs := make([]string, len(formats))
 	for i, f := range formats {
 		formatStrs[i] = string(f)
@@ -433,7 +424,7 @@ func (c *Client) CrawlContentsBatch(uuid string, urls []string, formats []Crawle
 	endpointURL.RawQuery = q.Encode()
 
 	body := []byte(strings.Join(urls, "\n"))
-	req, err := http.NewRequest("POST", endpointURL.String(), bytes.NewReader(body))
+	req, err := c.newRequest("POST", endpointURL.String(), bytes.NewReader(body))
 	if err != nil {
 		return nil, err
 	}
@@ -567,11 +558,8 @@ func (c *Client) CrawlsSearch(crawlIDs []string, query string, opts *CrawlSearch
 	}
 
 	endpointURL, _ := url.Parse(c.host + "/crawl/search")
-	q := url.Values{}
-	q.Set("key", c.key)
-	endpointURL.RawQuery = q.Encode()
 
-	req, err := http.NewRequest("POST", endpointURL.String(), bytes.NewReader(payload))
+	req, err := c.newRequest("POST", endpointURL.String(), bytes.NewReader(payload))
 	if err != nil {
 		return nil, err
 	}
@@ -679,11 +667,8 @@ func (c *Client) CrawlsPrompt(crawlIDs []string, prompt string, opts *CrawlPromp
 	}
 
 	endpointURL, _ := url.Parse(c.host + "/crawl/prompt")
-	q := url.Values{}
-	q.Set("key", c.key)
-	endpointURL.RawQuery = q.Encode()
 
-	req, err := http.NewRequest("POST", endpointURL.String(), bytes.NewReader(payload))
+	req, err := c.newRequest("POST", endpointURL.String(), bytes.NewReader(payload))
 	if err != nil {
 		return err
 	}
@@ -853,11 +838,8 @@ func (c *Client) postCrawlerJSON(path string, body map[string]interface{}, out i
 	}
 
 	endpointURL, _ := url.Parse(c.host + path)
-	q := url.Values{}
-	q.Set("key", c.key)
-	endpointURL.RawQuery = q.Encode()
 
-	req, err := http.NewRequest("POST", endpointURL.String(), bytes.NewReader(payload))
+	req, err := c.newRequest("POST", endpointURL.String(), bytes.NewReader(payload))
 	if err != nil {
 		return err
 	}
@@ -997,11 +979,8 @@ func (c *Client) CrawlCancel(uuid string) error {
 		return err
 	}
 	endpointURL, _ := url.Parse(c.host + "/crawl/" + segment + "/cancel")
-	q := url.Values{}
-	q.Set("key", c.key)
-	endpointURL.RawQuery = q.Encode()
 
-	req, err := http.NewRequest("POST", endpointURL.String(), nil)
+	req, err := c.newRequest("POST", endpointURL.String(), nil)
 	if err != nil {
 		return err
 	}
@@ -1047,11 +1026,8 @@ func (c *Client) CrawlRefreshNow(uuid string) (*CrawlerRefreshState, error) {
 		return nil, err
 	}
 	endpointURL, _ := url.Parse(c.host + "/crawl/" + segment + "/refresh")
-	q := url.Values{}
-	q.Set("key", c.key)
-	endpointURL.RawQuery = q.Encode()
 
-	req, err := http.NewRequest("POST", endpointURL.String(), nil)
+	req, err := c.newRequest("POST", endpointURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -1122,11 +1098,8 @@ func (c *Client) CrawlRefreshSettings(uuid string, settings CrawlRefreshSettings
 		return nil, err
 	}
 	endpointURL, _ := url.Parse(c.host + "/crawl/" + segment + "/refresh")
-	q := url.Values{}
-	q.Set("key", c.key)
-	endpointURL.RawQuery = q.Encode()
 
-	req, err := http.NewRequest("PATCH", endpointURL.String(), bytes.NewReader(body))
+	req, err := c.newRequest("PATCH", endpointURL.String(), bytes.NewReader(body))
 	if err != nil {
 		return nil, err
 	}
@@ -1167,13 +1140,12 @@ func (c *Client) CrawlRefreshHistory(uuid string, limit int) ([]CrawlerRefreshEn
 	}
 	endpointURL, _ := url.Parse(c.host + "/crawl/" + segment + "/refresh/history")
 	q := url.Values{}
-	q.Set("key", c.key)
 	if limit > 0 {
 		q.Set("limit", strconv.Itoa(limit))
 	}
 	endpointURL.RawQuery = q.Encode()
 
-	req, err := http.NewRequest("GET", endpointURL.String(), nil)
+	req, err := c.newRequest("GET", endpointURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -1241,11 +1213,10 @@ func (c *Client) CrawlArtifact(uuid string, artifactType CrawlerArtifactType) (*
 	}
 	endpointURL, _ := url.Parse(c.host + "/crawl/" + segment + "/artifact")
 	q := url.Values{}
-	q.Set("key", c.key)
 	q.Set("type", string(artifactType))
 	endpointURL.RawQuery = q.Encode()
 
-	req, err := http.NewRequest("GET", endpointURL.String(), nil)
+	req, err := c.newRequest("GET", endpointURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -1315,7 +1286,7 @@ func (c *Client) handleCrawlerErrorResponse(resp *http.Response, body []byte) er
 
 	switch resp.StatusCode {
 	case http.StatusUnauthorized:
-		apiErr.Hint = "Provide a valid API key via ?key=... or Bearer token."
+		apiErr.Hint = "Provide a valid API key."
 	case http.StatusTooManyRequests:
 		apiErr.Hint = "Back off and retry after the indicated delay, or reduce concurrency."
 	}

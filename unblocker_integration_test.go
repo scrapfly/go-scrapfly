@@ -202,9 +202,8 @@ func aliasIntegrationClient(t *testing.T) (*Client, *recordingTransport, string)
 }
 
 // redactKey removes the API key from anything headed for test output. CI logs
-// are frequently world-readable and retained for months, and the key rides on
-// the query string of every URL here — including the one embedded in a
-// *url.Error's own Error() string.
+// are frequently world-readable and retained for months, and an error, a URL or
+// a body may hold the key.
 func redactKey(s string) string {
 	key := os.Getenv("SCRAPFLY_API_KEY")
 	if key == "" {

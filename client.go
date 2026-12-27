@@ -60,6 +60,10 @@ func (c *Client) SetCloudBrowserHost(host string) {
 //
 // Passing nil is a no-op.
 //
+// The API key is sent in the Authorization header when its Transport,
+// http.DefaultTransport if nil, is an *http.Transport, and in the query with any
+// other RoundTripper. A CheckRedirect must not replace that header.
+//
 // Example — install a RoundTripper that logs every request:
 //
 //	client, _ := scrapfly.New("YOUR_API_KEY")
@@ -173,11 +177,8 @@ func (c *Client) SetAPIKey(key string) {
 //	}
 func (c *Client) VerifyAPIKey() (*VerifyAPIKeyResult, error) {
 	endpointURL, _ := url.Parse(c.host + "/account")
-	params := url.Values{}
-	params.Set("key", c.key)
-	endpointURL.RawQuery = params.Encode()
 
-	req, err := http.NewRequest("GET", endpointURL.String(), nil)
+	req, err := c.newRequest("GET", endpointURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -229,7 +230,6 @@ func (c *Client) Scrape(config *ScrapeConfig) (*ScrapeResult, error) {
 	if err != nil {
 		return nil, err
 	}
-	params.Set("key", c.key)
 
 	endpointURL, _ := url.Parse(c.host + "/scrape")
 	endpointURL.RawQuery = params.Encode()
@@ -249,6 +249,7 @@ func (c *Client) Scrape(config *ScrapeConfig) (*ScrapeResult, error) {
 	for key, value := range config.Headers {
 		req.Header.Set(key, value)
 	}
+	c.authorize(req)
 	req.Header.Set("User-Agent", sdkUserAgent)
 	req.Header.Set("Accept", "application/json")
 
@@ -374,11 +375,8 @@ func (c *Client) handleLargeObjects(contentURL string, format string) (string, s
 		DefaultLogger.Error("failed to parse content URL:", err)
 		return "", "", err
 	}
-	params := parsedURL.Query()
-	params.Set("key", c.APIKey())
-	parsedURL.RawQuery = params.Encode()
 
-	req, err := http.NewRequest("GET", parsedURL.String(), nil)
+	req, err := c.newRequest("GET", parsedURL.String(), nil)
 	if err != nil {
 		return "", "", err
 	}
@@ -469,7 +467,6 @@ func (c *Client) ScrapeProxified(config *ScrapeConfig) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
-	params.Set("key", c.key)
 
 	endpointURL, _ := url.Parse(c.host + "/scrape")
 	endpointURL.RawQuery = params.Encode()
@@ -486,6 +483,7 @@ func (c *Client) ScrapeProxified(config *ScrapeConfig) (*http.Response, error) {
 	for key, value := range config.Headers {
 		req.Header.Set(key, value)
 	}
+	c.authorize(req)
 	req.Header.Set("User-Agent", sdkUserAgent)
 
 	resp, err := c.returnRedirect(func(client *http.Client) (*http.Response, error) {
@@ -603,12 +601,11 @@ func (c *Client) Screenshot(config *ScreenshotConfig) (*ScreenshotResult, error)
 	if err != nil {
 		return nil, err
 	}
-	params.Set("key", c.key)
 
 	endpointURL, _ := url.Parse(c.host + "/screenshot")
 	endpointURL.RawQuery = params.Encode()
 
-	req, err := http.NewRequest("GET", endpointURL.String(), nil)
+	req, err := c.newRequest("GET", endpointURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -668,12 +665,11 @@ func (c *Client) Extract(config *ExtractionConfig) (*ExtractionResult, error) {
 	if err != nil {
 		return nil, err
 	}
-	params.Set("key", c.key)
 
 	endpointURL, _ := url.Parse(c.host + "/extraction")
 	endpointURL.RawQuery = params.Encode()
 
-	req, err := http.NewRequest("POST", endpointURL.String(), bytes.NewReader(config.Body))
+	req, err := c.newRequest("POST", endpointURL.String(), bytes.NewReader(config.Body))
 	if err != nil {
 		return nil, err
 	}
@@ -735,11 +731,8 @@ func (c *Client) Extract(config *ExtractionConfig) (*ExtractionResult, error) {
 //	fmt.Printf("Remaining requests: %d\n", account.Subscription.Usage.Scrape.Remaining)
 func (c *Client) Account() (*AccountData, error) {
 	endpointURL, _ := url.Parse(c.host + "/account")
-	params := url.Values{}
-	params.Set("key", c.key)
-	endpointURL.RawQuery = params.Encode()
 
-	req, err := http.NewRequest("GET", endpointURL.String(), nil)
+	req, err := c.newRequest("GET", endpointURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -821,7 +814,7 @@ func apiErrorFromResponse(resp *http.Response, body []byte) error {
 
 	switch statusCode {
 	case http.StatusUnauthorized:
-		apiErr.Hint = "Provide a valid API key via ?key=... or Bearer token (cloud mode)."
+		apiErr.Hint = "Provide a valid API key."
 	case http.StatusTooManyRequests:
 		apiErr.Hint = "Back off and retry after the indicated delay, or reduce concurrency/scope."
 	case http.StatusUnprocessableEntity:

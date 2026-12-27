@@ -7,37 +7,32 @@ import (
 	"testing"
 )
 
-func TestTransportErrorDoesNotPrintTheKey(t *testing.T) {
-	client, err := NewWithHost("scp-live-0123456789abcdef", "http://127.0.0.1:1", false)
+// TestTransportErrorMasksKey: a request to a host with a user name has the key in its address, and its error does not.
+func TestTransportErrorMasksKey(t *testing.T) {
+	client, err := NewWithHost("scp-live-0123456789abcdef", "http://user:secret@127.0.0.1:1", false)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	_, err = client.VerifyAPIKey()
-	if err == nil {
-		t.Fatal("expected a transport error")
-	}
-	if strings.Contains(err.Error(), "0123456789abcdef") {
-		t.Errorf("the error prints the key: %v", err)
-	}
-	if !strings.Contains(err.Error(), "key=REDACTED") {
-		t.Errorf("the error lost the masked URL: %v", err)
-	}
-	var urlErr *url.Error
-	if !errors.As(err, &urlErr) {
-		t.Errorf("the error is no longer a *url.Error: %T", err)
-	}
-}
+	for name, call := range map[string]func() error{
+		"VerifyAPIKey":       func() error { _, err := client.VerifyAPIKey(); return err },
+		"CrawlStatus":        func() error { _, err := client.CrawlStatus("id"); return err },
+		"CrawlsPromptAnswer": func() error { _, err := client.CrawlsPromptAnswer([]string{"id"}, "q", nil); return err },
+		"CrawlsPrompt": func() error {
+			return client.CrawlsPrompt([]string{"id"}, "q", nil, func(CrawlerPromptEvent) error { return nil })
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			err := call()
 
-func TestPromptTransportErrorDoesNotPrintTheKey(t *testing.T) {
-	client, err := NewWithHost("scp-live-0123456789abcdef", "http://127.0.0.1:1", false)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	_, err = client.CrawlsPromptAnswer([]string{"0198aaaa"}, "q", nil)
-	if err == nil || strings.Contains(err.Error(), "0123456789abcdef") {
-		t.Errorf("expected a transport error without the key, got %v", err)
+			var urlErr *url.Error
+			if !errors.As(err, &urlErr) {
+				t.Fatalf("got %T %v, want a *url.Error", err, err)
+			}
+			if text := err.Error(); strings.Contains(text, "0123456789abcdef") || !strings.Contains(text, "key=REDACTED") {
+				t.Errorf("the error does not mask the key: %v", err)
+			}
+		})
 	}
 }
 

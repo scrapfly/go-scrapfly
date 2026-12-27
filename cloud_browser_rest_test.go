@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// cloudBrowserKey holds the characters a query must escape.
+// cloudBrowserKey holds characters a query would escape and a header sends as they are.
 const cloudBrowserKey = "__API+KEY/1=__"
 
 // closeWithNoAnswer, as the status of newCloudBrowserAPI, closes each connection with no answer.
@@ -37,7 +37,7 @@ func newCloudBrowserAPI(t *testing.T, status int, body string) (*Client, *cloudB
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		api.mu.Lock()
 		api.seen = append(api.seen, fmt.Sprintf("%s %s key=%s ua=%s",
-			r.Method, r.URL.EscapedPath(), r.URL.Query().Get("key"), r.Header.Get("User-Agent")))
+			r.Method, r.URL.EscapedPath(), requestKey(r), r.Header.Get("User-Agent")))
 		api.mu.Unlock()
 		if status == closeWithNoAnswer {
 			conn, _, err := http.NewResponseController(w).Hijack()

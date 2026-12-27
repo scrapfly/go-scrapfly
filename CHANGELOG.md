@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Changed
+
+- The API key is sent in the header `Authorization: Bearer`, no longer in the address of a request. It stays in the address
+  of the Cloud Browser's WebSocket (`CloudBrowser`), in the addresses of the screenshots and attachments of a result, and
+  in every request to a host whose address has a user name or through a `RoundTripper` other than an `*http.Transport`. A
+  redirect to another domain no longer carries the header: give `NewWithHost` and `SetCloudBrowserHost` the final host.
+
 ### Fixed
 
 - `Scrape` with the method `HEAD`: a page that answers a 2xx other than 200 is a result, a header the page repeats has all

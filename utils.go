@@ -20,6 +20,39 @@ func urlSafeB64Encode(data string) string {
 	return base64.RawURLEncoding.EncodeToString([]byte(data))
 }
 
+// newRequest is http.NewRequest for a request of the API, with the key of the client.
+func (c *Client) newRequest(method, url string, body io.Reader) (*http.Request, error) {
+	req, err := http.NewRequest(method, url, body)
+	if err != nil {
+		return nil, err
+	}
+	c.authorize(req)
+	return req, nil
+}
+
+// authorize sends the key as Authorization: Bearer, a header net/http drops on a redirect to another domain, or in the
+// query when that header may be replaced.
+func (c *Client) authorize(req *http.Request) {
+	if req.URL.User == nil && c.usesHTTPTransport() {
+		req.Header.Set("Authorization", "Bearer "+c.key)
+		return
+	}
+	// The user of the host's address, or a transport of the caller's own, may take the Authorization header.
+	query := req.URL.Query()
+	query.Set("key", c.key)
+	req.URL.RawQuery = query.Encode()
+}
+
+// usesHTTPTransport reports whether requests leave through net/http's own transport.
+func (c *Client) usesHTTPTransport() bool {
+	transport := c.httpClient.Transport
+	if transport == nil {
+		transport = http.DefaultTransport
+	}
+	_, ok := transport.(*http.Transport)
+	return ok
+}
+
 // do sends req with the client's HTTP client; see doWithoutKey.
 func (c *Client) do(req *http.Request) (*http.Response, error) {
 	return doWithoutKey(c.httpClient, req)
@@ -27,7 +60,8 @@ func (c *Client) do(req *http.Request) (*http.Response, error) {
 
 // doWithoutKey sends req and masks the API key in a transport error: the
 // *url.Error net/http returns prints the request URL, query included, and the
-// key rides in the query.
+// address of a screenshot, of an attachment or of a request authorize leaves
+// the key in holds it.
 func doWithoutKey(client *http.Client, req *http.Request) (*http.Response, error) {
 	resp, err := withoutReferer(client).Do(req)
 	var urlErr *url.Error

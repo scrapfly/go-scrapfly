@@ -328,8 +328,7 @@ func ValidateAlertCreate(req AlertCreateRequest) error {
 
 // ── Read endpoints ─────────────────────────────────────────────────
 //
-// Auth: session OR ?key= (api-key). All read methods work today with the
-// SDK's ?key= auth.
+// Auth: session OR api-key, which the SDK sends (see Client.authorize).
 
 // ListAlerts returns the alert definitions of the API key's project.
 // Filters in opts narrow the result server-side — pass an empty
@@ -342,7 +341,6 @@ func ValidateAlertCreate(req AlertCreateRequest) error {
 //	})
 func (c *Client) ListAlerts(opts AlertListOptions) ([]Alert, error) {
 	params := url.Values{}
-	params.Set("key", c.key)
 	if opts.ProjectUUID != "" {
 		params.Set("project_uuid", opts.ProjectUUID)
 	}
@@ -365,7 +363,6 @@ func (c *Client) ListAlerts(opts AlertListOptions) ([]Alert, error) {
 // projectUUID is optional and can only name that project.
 func (c *Client) CountActiveAlerts(projectUUID string) (*AlertCountActiveResult, error) {
 	params := url.Values{}
-	params.Set("key", c.key)
 	if projectUUID != "" {
 		params.Set("project_uuid", projectUUID)
 	}
@@ -385,14 +382,12 @@ func (c *Client) GetAlert(alertUUID string) (*Alert, error) {
 	if alertUUID == "" {
 		return nil, fmt.Errorf("scrapfly: GetAlert: alertUUID is required")
 	}
-	params := url.Values{}
-	params.Set("key", c.key)
 	var out Alert
 	segment, err := c.idSegment(alertUUID)
 	if err != nil {
 		return nil, err
 	}
-	if err := c.alertGetJSON("/alert/"+segment, params, &out); err != nil {
+	if err := c.alertGetJSON("/alert/"+segment, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -403,10 +398,8 @@ func (c *Client) GetAlert(alertUUID string) (*Alert, error) {
 // before issuing CreateAlert, and to discover each metric's allowed
 // dimensions and native bucket grain.
 func (c *Client) ListAlertMetricFamilies() ([]AlertMetricFamily, error) {
-	params := url.Values{}
-	params.Set("key", c.key)
 	var out []AlertMetricFamily
-	if err := c.alertGetJSON("/alert/metric-families", params, &out); err != nil {
+	if err := c.alertGetJSON("/alert/metric-families", nil, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -421,7 +414,6 @@ func (c *Client) GetAlertSeries(alertUUID string, rangeMinutes int) (*AlertSerie
 		return nil, fmt.Errorf("scrapfly: GetAlertSeries: alertUUID is required")
 	}
 	params := url.Values{}
-	params.Set("key", c.key)
 	if rangeMinutes > 0 {
 		params.Set("range_minutes", strconv.Itoa(rangeMinutes))
 	}
@@ -439,9 +431,8 @@ func (c *Client) GetAlertSeries(alertUUID string, rangeMinutes int) (*AlertSerie
 // ── Write endpoints ────────────────────────────────────────────────
 //
 // Auth: session OR api-key, same as the read endpoints. The shared
-// AuthMiddleware reads the key from ?key=, Authorization: Bearer, or
-// X-API-Key, so an api-key-only client (this SDK's default) works on
-// every endpoint below.
+// AuthMiddleware reads the key the SDK sends, so an api-key-only client
+// (this SDK's default) works on every endpoint below.
 
 // PreviewAlert replays an unsaved rule against historical data and
 // returns "would-have-fired" markers — without creating the alert.
@@ -575,7 +566,7 @@ func (c *Client) TestAlert(alertUUID string) (*AlertTestResult, error) {
 func (c *Client) alertGetJSON(path string, params url.Values, out any) error {
 	u, _ := url.Parse(c.host + path)
 	u.RawQuery = params.Encode()
-	req, err := http.NewRequest(http.MethodGet, u.String(), nil)
+	req, err := c.newRequest(http.MethodGet, u.String(), nil)
 	if err != nil {
 		return err
 	}
@@ -593,9 +584,6 @@ func (c *Client) alertPostJSON(path string, body, out any) error {
 // response. body may be nil for verb-only calls (e.g. DELETE).
 func (c *Client) alertDoJSON(method, path string, body, out any) error {
 	u, _ := url.Parse(c.host + path)
-	params := url.Values{}
-	params.Set("key", c.key)
-	u.RawQuery = params.Encode()
 
 	var reader io.Reader
 	if body != nil {
@@ -605,7 +593,7 @@ func (c *Client) alertDoJSON(method, path string, body, out any) error {
 		}
 		reader = bytes.NewReader(buf)
 	}
-	req, err := http.NewRequest(method, u.String(), reader)
+	req, err := c.newRequest(method, u.String(), reader)
 	if err != nil {
 		return err
 	}

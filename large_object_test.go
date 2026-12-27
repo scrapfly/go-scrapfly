@@ -27,7 +27,7 @@ func largeObjectAPI(t *testing.T, format, contentType string, body []byte, statu
 			})
 			return
 		}
-		if r.URL.Query().Get("key") != "scp-test-key" {
+		if requestKey(r) != "scp-test-key" {
 			t.Errorf("large object fetched without the API key")
 		}
 		w.Header().Set("Content-Type", contentType)

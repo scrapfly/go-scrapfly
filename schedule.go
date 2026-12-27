@@ -238,7 +238,6 @@ func (c *Client) scheduleRequest(method, path, extraQuery string, body interface
 		return err
 	}
 	q := endpointURL.Query()
-	q.Set("key", c.key)
 	if extraQuery != "" {
 		extra, _ := url.ParseQuery(extraQuery)
 		for k, vs := range extra {
@@ -258,7 +257,7 @@ func (c *Client) scheduleRequest(method, path, extraQuery string, body interface
 		rdr = bytes.NewReader(buf)
 	}
 
-	req, err := http.NewRequest(method, endpointURL.String(), rdr)
+	req, err := c.newRequest(method, endpointURL.String(), rdr)
 	if err != nil {
 		return err
 	}

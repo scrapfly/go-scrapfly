@@ -96,7 +96,7 @@ func (c *Client) ScrapeBatchWithOptions(configs []*ScrapeConfig, opts BatchOptio
 		configByCorrelation[cfg.CorrelationID] = cfg
 
 		// Reuse toAPIParamsWithValidation to guarantee wire parity
-		// with /scrape. Drop `key` (batch key is in the URL).
+		// with /scrape. Drop `key`.
 		if err := cfg.processBody(); err != nil {
 			return nil, fmt.Errorf("ScrapeBatch: configs[%d]: %w", i, err)
 		}
@@ -138,9 +138,8 @@ func (c *Client) ScrapeBatchWithOptions(configs []*ScrapeConfig, opts BatchOptio
 	}
 
 	endpoint, _ := url.Parse(c.host + "/scrape/batch")
-	endpoint.RawQuery = "key=" + url.QueryEscape(c.key)
 
-	req, err := http.NewRequest(http.MethodPost, endpoint.String(), bytes.NewReader(payload))
+	req, err := c.newRequest(http.MethodPost, endpoint.String(), bytes.NewReader(payload))
 	if err != nil {
 		return nil, err
 	}

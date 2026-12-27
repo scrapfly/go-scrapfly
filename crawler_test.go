@@ -566,8 +566,8 @@ func TestClient_StartCrawl_POSTsJSONBody(t *testing.T) {
 		if r.URL.Path != "/crawl" {
 			t.Errorf("expected /crawl, got %s", r.URL.Path)
 		}
-		if r.URL.Query().Get("key") != "__API_KEY__" {
-			t.Errorf("key missing in query")
+		if requestKey(r) != "__API_KEY__" {
+			t.Errorf("request without the API key")
 		}
 		bodyBytes, _ := io.ReadAll(r.Body)
 		var body map[string]interface{}
@@ -1219,8 +1219,8 @@ func TestClient_CrawlsSearch_POSTsCollectionBody(t *testing.T) {
 		if r.URL.Path != "/crawl/search" {
 			t.Errorf("expected /crawl/search, got %s", r.URL.Path)
 		}
-		if r.URL.Query().Get("key") != "__API_KEY__" {
-			t.Error("key missing in query")
+		if requestKey(r) != "__API_KEY__" {
+			t.Error("request without the API key")
 		}
 		bodyBytes, _ := io.ReadAll(r.Body)
 		_ = json.Unmarshal(bodyBytes, &got)
@@ -1816,8 +1816,8 @@ func TestClient_CrawlRefreshNow_POSTsToTheCrawl(t *testing.T) {
 		if r.URL.Path != "/crawl/0198aaaa/refresh" {
 			t.Errorf("expected /crawl/0198aaaa/refresh, got %s", r.URL.Path)
 		}
-		if r.URL.Query().Get("key") != "__API_KEY__" {
-			t.Error("key missing in query")
+		if requestKey(r) != "__API_KEY__" {
+			t.Error("request without the API key")
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusAccepted)

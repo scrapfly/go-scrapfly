@@ -88,7 +88,6 @@ const monitoringDatetimeFormat = "2006-01-02 15:04:05"
 func (c *Client) buildMonitoringMetricsURL(productPath string, opts MonitoringMetricsOptions) string {
 	endpointURL, _ := url.Parse(c.host + productPath + "/monitoring/metrics")
 	params := url.Values{}
-	params.Set("key", c.key)
 	format := opts.Format
 	if format == "" {
 		format = MonitoringDataFormatStructured
@@ -122,7 +121,6 @@ func (c *Client) buildMonitoringTargetURL(productPath string, opts MonitoringTar
 	}
 	endpointURL, _ := url.Parse(c.host + productPath + "/monitoring/metrics/target")
 	params := url.Values{}
-	params.Set("key", c.key)
 	params.Set("domain", opts.Domain)
 	params.Set("group_subdomain", strconv.FormatBool(opts.GroupSubdomain))
 	if !opts.Start.IsZero() && !opts.End.IsZero() {
@@ -221,7 +219,6 @@ func (c *Client) buildBrowserMonitoringURL(path string, opts CloudBrowserMonitor
 	}
 	endpointURL, _ := url.Parse(c.host + path)
 	params := url.Values{}
-	params.Set("key", c.key)
 	if !opts.Start.IsZero() && !opts.End.IsZero() {
 		params.Set("start", opts.Start.UTC().Format(monitoringDatetimeFormat))
 		params.Set("end", opts.End.UTC().Format(monitoringDatetimeFormat))
@@ -236,7 +233,7 @@ func (c *Client) buildBrowserMonitoringURL(path string, opts CloudBrowserMonitor
 }
 
 func (c *Client) doMonitoringRequest(requestURL string) (map[string]any, error) {
-	req, err := http.NewRequest("GET", requestURL, nil)
+	req, err := c.newRequest("GET", requestURL, nil)
 	if err != nil {
 		return nil, err
 	}

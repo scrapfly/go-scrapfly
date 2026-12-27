@@ -53,14 +53,12 @@ func (c *Client) Classify(ctx context.Context, req *ClassifyRequest) (*ClassifyR
 	if err != nil {
 		return nil, fmt.Errorf("scrapfly: parse classify url: %w", err)
 	}
-	params := url.Values{}
-	params.Set("key", c.key)
-	endpointURL.RawQuery = params.Encode()
 
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, endpointURL.String(), bytes.NewReader(payload))
 	if err != nil {
 		return nil, err
 	}
+	c.authorize(httpReq)
 	httpReq.Header.Set("Content-Type", "application/json")
 	httpReq.Header.Set("Accept", "application/json")
 	httpReq.Header.Set("User-Agent", sdkUserAgent)

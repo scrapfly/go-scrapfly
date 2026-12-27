@@ -393,14 +393,14 @@ func (c *Client) cloudBrowserRESTHost() string {
 // to a browser with cookies/state pre-loaded.
 func (c *Client) CloudBrowserUnblock(config UnblockConfig) (*UnblockResult, error) {
 	host := c.cloudBrowserRESTHost()
-	reqURL := fmt.Sprintf("%s/unblock?key=%s", host, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s/unblock", host)
 
 	body, err := json.Marshal(config)
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal unblock config: %w", err)
 	}
 
-	req, err := http.NewRequest(http.MethodPost, reqURL, strings.NewReader(string(body)))
+	req, err := c.newRequest(http.MethodPost, reqURL, strings.NewReader(string(body)))
 	if err != nil {
 		return nil, fmt.Errorf("failed to create unblock request: %w", err)
 	}
@@ -449,9 +449,9 @@ func (c *Client) CloudBrowserPlayback(runID string) (map[string]interface{}, err
 	if err != nil {
 		return nil, err
 	}
-	reqURL := fmt.Sprintf("%s/run/%s/playback?key=%s", host, segment, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s/run/%s/playback", host, segment)
 
-	req, err := http.NewRequest(http.MethodGet, reqURL, nil)
+	req, err := c.newRequest(http.MethodGet, reqURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create playback request: %w", err)
 	}
@@ -525,9 +525,9 @@ func (c *Client) CloudBrowserVideo(runID string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	reqURL := fmt.Sprintf("%s/run/%s/video?key=%s", host, segment, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s/run/%s/video", host, segment)
 
-	req, err := http.NewRequest(http.MethodGet, reqURL, nil)
+	req, err := c.newRequest(http.MethodGet, reqURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create video request: %w", err)
 	}
@@ -550,9 +550,9 @@ func (c *Client) CloudBrowserVideo(runID string) ([]byte, error) {
 // CloudBrowserSessions lists all running Cloud Browser sessions.
 func (c *Client) CloudBrowserSessions() (map[string]interface{}, error) {
 	host := c.cloudBrowserRESTHost()
-	reqURL := fmt.Sprintf("%s/sessions?key=%s", host, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s/sessions", host)
 
-	req, err := http.NewRequest(http.MethodGet, reqURL, nil)
+	req, err := c.newRequest(http.MethodGet, reqURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create sessions request: %w", err)
 	}
@@ -670,9 +670,9 @@ func (c *Client) CloudBrowserRunStop(runID string) (*CloudBrowserStopResult, err
 // cloudBrowserDoJSON sends one request to the Cloud Browser API, once, and decodes its 200 answer into out, when out
 // is not nil: a call whose answer the caller does not get passes nil.
 func (c *Client) cloudBrowserDoJSON(method, path, op string, out any) error {
-	reqURL := fmt.Sprintf("%s%s?key=%s", c.cloudBrowserRESTHost(), path, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s%s", c.cloudBrowserRESTHost(), path)
 
-	req, err := http.NewRequest(method, reqURL, nil)
+	req, err := c.newRequest(method, reqURL, nil)
 	if err != nil {
 		return fmt.Errorf("failed to create %s request: %w", op, err)
 	}
@@ -701,9 +701,9 @@ func (c *Client) cloudBrowserDoJSON(method, path, op string, out any) error {
 // CloudBrowserExtensionList lists all browser extensions for the account.
 func (c *Client) CloudBrowserExtensionList() (map[string]interface{}, error) {
 	host := c.cloudBrowserRESTHost()
-	reqURL := fmt.Sprintf("%s/extension?key=%s", host, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s/extension", host)
 
-	req, err := http.NewRequest(http.MethodGet, reqURL, nil)
+	req, err := c.newRequest(http.MethodGet, reqURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create extension list request: %w", err)
 	}
@@ -734,9 +734,9 @@ func (c *Client) CloudBrowserExtensionGet(extensionID string) (map[string]interf
 	if err != nil {
 		return nil, err
 	}
-	reqURL := fmt.Sprintf("%s/extension/%s?key=%s", host, segment, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s/extension/%s", host, segment)
 
-	req, err := http.NewRequest(http.MethodGet, reqURL, nil)
+	req, err := c.newRequest(http.MethodGet, reqURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create extension get request: %w", err)
 	}
@@ -763,7 +763,7 @@ func (c *Client) CloudBrowserExtensionGet(extensionID string) (map[string]interf
 // CloudBrowserExtensionUpload uploads a browser extension from a local .zip or .crx file.
 func (c *Client) CloudBrowserExtensionUpload(filePath string) (map[string]interface{}, error) {
 	host := c.cloudBrowserRESTHost()
-	reqURL := fmt.Sprintf("%s/extension?key=%s", host, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s/extension", host)
 
 	file, err := os.Open(filePath)
 	if err != nil {
@@ -782,7 +782,7 @@ func (c *Client) CloudBrowserExtensionUpload(filePath string) (map[string]interf
 	}
 	writer.Close()
 
-	req, err := http.NewRequest(http.MethodPost, reqURL, &buf)
+	req, err := c.newRequest(http.MethodPost, reqURL, &buf)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create upload request: %w", err)
 	}
@@ -814,9 +814,9 @@ func (c *Client) CloudBrowserExtensionDelete(extensionID string) (map[string]int
 	if err != nil {
 		return nil, err
 	}
-	reqURL := fmt.Sprintf("%s/extension/%s?key=%s", host, segment, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s/extension/%s", host, segment)
 
-	req, err := http.NewRequest(http.MethodDelete, reqURL, nil)
+	req, err := c.newRequest(http.MethodDelete, reqURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create extension delete request: %w", err)
 	}
@@ -879,14 +879,14 @@ func vaultErrorf(op string, status int, body []byte) error {
 // or for vault rotation.
 func (c *Client) CloudBrowserVaultCreate(name, description string) (map[string]interface{}, error) {
 	host := c.cloudBrowserRESTHost()
-	reqURL := fmt.Sprintf("%s/vault?key=%s", host, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s/vault", host)
 
 	body, err := json.Marshal(map[string]string{"name": name, "description": description})
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal vault create body: %w", err)
 	}
 
-	req, err := http.NewRequest(http.MethodPost, reqURL, bytes.NewReader(body))
+	req, err := c.newRequest(http.MethodPost, reqURL, bytes.NewReader(body))
 	if err != nil {
 		return nil, fmt.Errorf("failed to create vault create request: %w", err)
 	}
@@ -915,9 +915,9 @@ func (c *Client) CloudBrowserVaultCreate(name, description string) (map[string]i
 // the current project + environment. Response shape: {vaults: [...]}.
 func (c *Client) CloudBrowserVaultList() (map[string]interface{}, error) {
 	host := c.cloudBrowserRESTHost()
-	reqURL := fmt.Sprintf("%s/vault?key=%s", host, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s/vault", host)
 
-	req, err := http.NewRequest(http.MethodGet, reqURL, nil)
+	req, err := c.newRequest(http.MethodGet, reqURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create vault list request: %w", err)
 	}
@@ -949,9 +949,9 @@ func (c *Client) CloudBrowserVaultGet(vaultID string) (map[string]interface{}, e
 	if err != nil {
 		return nil, err
 	}
-	reqURL := fmt.Sprintf("%s/vault/%s?key=%s", host, segment, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s/vault/%s", host, segment)
 
-	req, err := http.NewRequest(http.MethodGet, reqURL, nil)
+	req, err := c.newRequest(http.MethodGet, reqURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create vault get request: %w", err)
 	}
@@ -984,7 +984,7 @@ func (c *Client) CloudBrowserVaultUpdate(vaultID string, name, description strin
 	if err != nil {
 		return nil, err
 	}
-	reqURL := fmt.Sprintf("%s/vault/%s?key=%s", host, segment, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s/vault/%s", host, segment)
 
 	patch := map[string]string{}
 	if name != "" {
@@ -998,7 +998,7 @@ func (c *Client) CloudBrowserVaultUpdate(vaultID string, name, description strin
 		return nil, fmt.Errorf("failed to marshal vault update body: %w", err)
 	}
 
-	req, err := http.NewRequest(http.MethodPatch, reqURL, bytes.NewReader(body))
+	req, err := c.newRequest(http.MethodPatch, reqURL, bytes.NewReader(body))
 	if err != nil {
 		return nil, fmt.Errorf("failed to create vault update request: %w", err)
 	}
@@ -1031,9 +1031,9 @@ func (c *Client) CloudBrowserVaultDelete(vaultID string) (map[string]interface{}
 	if err != nil {
 		return nil, err
 	}
-	reqURL := fmt.Sprintf("%s/vault/%s?key=%s", host, segment, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s/vault/%s", host, segment)
 
-	req, err := http.NewRequest(http.MethodDelete, reqURL, nil)
+	req, err := c.newRequest(http.MethodDelete, reqURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create vault delete request: %w", err)
 	}
@@ -1072,9 +1072,9 @@ func (c *Client) CloudBrowserVaultRotate(vaultID, currentVaultKey string) (map[s
 	if err != nil {
 		return nil, err
 	}
-	reqURL := fmt.Sprintf("%s/vault/%s/rotate?key=%s", host, segment, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s/vault/%s/rotate", host, segment)
 
-	req, err := http.NewRequest(http.MethodPost, reqURL, nil)
+	req, err := c.newRequest(http.MethodPost, reqURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create vault rotate request: %w", err)
 	}
@@ -1111,9 +1111,9 @@ func (c *Client) CloudBrowserVaultItemList(vaultID string) (map[string]interface
 	if err != nil {
 		return nil, err
 	}
-	reqURL := fmt.Sprintf("%s/vault/%s/item?key=%s", host, segment, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s/vault/%s/item", host, segment)
 
-	req, err := http.NewRequest(http.MethodGet, reqURL, nil)
+	req, err := c.newRequest(http.MethodGet, reqURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create vault item list request: %w", err)
 	}
@@ -1156,14 +1156,14 @@ func (c *Client) CloudBrowserVaultItemCreate(vaultID, vaultKey string, item map[
 	if err != nil {
 		return nil, err
 	}
-	reqURL := fmt.Sprintf("%s/vault/%s/item?key=%s", host, segment, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s/vault/%s/item", host, segment)
 
 	body, err := json.Marshal(item)
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal vault item body: %w", err)
 	}
 
-	req, err := http.NewRequest(http.MethodPost, reqURL, bytes.NewReader(body))
+	req, err := c.newRequest(http.MethodPost, reqURL, bytes.NewReader(body))
 	if err != nil {
 		return nil, fmt.Errorf("failed to create vault item create request: %w", err)
 	}
@@ -1205,15 +1205,14 @@ func (c *Client) CloudBrowserVaultItemUpdate(vaultID, itemID, vaultKey string, p
 	if err != nil {
 		return nil, err
 	}
-	reqURL := fmt.Sprintf("%s/vault/%s/item/%s?key=%s",
-		host, vaultSegment, itemSegment, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s/vault/%s/item/%s", host, vaultSegment, itemSegment)
 
 	body, err := json.Marshal(patch)
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal vault item patch: %w", err)
 	}
 
-	req, err := http.NewRequest(http.MethodPatch, reqURL, bytes.NewReader(body))
+	req, err := c.newRequest(http.MethodPatch, reqURL, bytes.NewReader(body))
 	if err != nil {
 		return nil, fmt.Errorf("failed to create vault item update request: %w", err)
 	}
@@ -1253,10 +1252,9 @@ func (c *Client) CloudBrowserVaultItemDelete(vaultID, itemID string) (map[string
 	if err != nil {
 		return nil, err
 	}
-	reqURL := fmt.Sprintf("%s/vault/%s/item/%s?key=%s",
-		host, vaultSegment, itemSegment, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s/vault/%s/item/%s", host, vaultSegment, itemSegment)
 
-	req, err := http.NewRequest(http.MethodDelete, reqURL, nil)
+	req, err := c.newRequest(http.MethodDelete, reqURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create vault item delete request: %w", err)
 	}
@@ -1357,7 +1355,7 @@ func (c *Client) CloudBrowserVaultServiceLink(vaultID, vaultKey string, linkedSe
 	if err != nil {
 		return nil, err
 	}
-	reqURL := fmt.Sprintf("%s/vault/%s/service?key=%s", host, segment, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s/vault/%s/service", host, segment)
 
 	body, err := json.Marshal(map[string]interface{}{
 		"linked_service":      linkedService,
@@ -1368,7 +1366,7 @@ func (c *Client) CloudBrowserVaultServiceLink(vaultID, vaultKey string, linkedSe
 		return nil, fmt.Errorf("failed to marshal vault service link body: %w", err)
 	}
 
-	req, err := http.NewRequest(http.MethodPost, reqURL, bytes.NewReader(body))
+	req, err := c.newRequest(http.MethodPost, reqURL, bytes.NewReader(body))
 	if err != nil {
 		return nil, fmt.Errorf("failed to create vault service link request: %w", err)
 	}
@@ -1412,7 +1410,7 @@ func (c *Client) CloudBrowserVaultServiceUpdate(vaultID, vaultKey, token string,
 	if err != nil {
 		return nil, err
 	}
-	reqURL := fmt.Sprintf("%s/vault/%s/service?key=%s", host, segment, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s/vault/%s/service", host, segment)
 
 	body, err := json.Marshal(map[string]interface{}{
 		"token":               token,
@@ -1422,7 +1420,7 @@ func (c *Client) CloudBrowserVaultServiceUpdate(vaultID, vaultKey, token string,
 		return nil, fmt.Errorf("failed to marshal vault service update body: %w", err)
 	}
 
-	req, err := http.NewRequest(http.MethodPatch, reqURL, bytes.NewReader(body))
+	req, err := c.newRequest(http.MethodPatch, reqURL, bytes.NewReader(body))
 	if err != nil {
 		return nil, fmt.Errorf("failed to create vault service update request: %w", err)
 	}
@@ -1464,10 +1462,10 @@ func (c *Client) CloudBrowserVaultServiceUnlink(vaultID string, keepItems bool) 
 	if err != nil {
 		return nil, err
 	}
-	reqURL := fmt.Sprintf("%s/vault/%s/service?key=%s&keep_items=%t",
-		host, segment, url.QueryEscape(c.key), keepItems)
+	reqURL := fmt.Sprintf("%s/vault/%s/service?keep_items=%t",
+		host, segment, keepItems)
 
-	req, err := http.NewRequest(http.MethodDelete, reqURL, nil)
+	req, err := c.newRequest(http.MethodDelete, reqURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create vault service unlink request: %w", err)
 	}
@@ -1508,9 +1506,9 @@ func (c *Client) CloudBrowserVaultServiceSync(vaultID, vaultKey string) (map[str
 	if err != nil {
 		return nil, err
 	}
-	reqURL := fmt.Sprintf("%s/vault/%s/service/sync?key=%s", host, segment, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s/vault/%s/service/sync", host, segment)
 
-	req, err := http.NewRequest(http.MethodPost, reqURL, nil)
+	req, err := c.newRequest(http.MethodPost, reqURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create vault service sync request: %w", err)
 	}
@@ -1557,7 +1555,7 @@ func (c *Client) CloudBrowserVaultServiceTest(vaultID, vaultKey string, linkedSe
 	if err != nil {
 		return nil, err
 	}
-	reqURL := fmt.Sprintf("%s/vault/%s/service/test?key=%s", host, segment, url.QueryEscape(c.key))
+	reqURL := fmt.Sprintf("%s/vault/%s/service/test", host, segment)
 
 	var payload io.Reader
 	if linkedService != LinkedServiceUnset || token != "" {
@@ -1568,7 +1566,7 @@ func (c *Client) CloudBrowserVaultServiceTest(vaultID, vaultKey string, linkedSe
 		payload = bytes.NewReader(body)
 	}
 
-	req, err := http.NewRequest(http.MethodPost, reqURL, payload)
+	req, err := c.newRequest(http.MethodPost, reqURL, payload)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create vault service test request: %w", err)
 	}
