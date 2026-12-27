@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -132,6 +133,9 @@ func New(key string) (*Client, error) {
 //   - host: Custom API host URL (e.g., "https://api.web-scraping.dev")
 //   - verifySSL: Whether to verify SSL certificates (set to false only for testing)
 //
+// It returns an error for verifySSL false when http.DefaultTransport is not an *http.Transport: pass true, then give
+// SetHTTPClient a client that does not verify.
+//
 // Example:
 //
 //	client, err := scrapfly.NewWithHost("YOUR_API_KEY", "https://api.web-scraping.dev", true)
@@ -139,18 +143,28 @@ func NewWithHost(key, host string, verifySSL bool) (*Client, error) {
 	if key == "" {
 		return nil, ErrBadAPIKey
 	}
-	transport := http.DefaultTransport.(*http.Transport).Clone()
-	if !verifySSL {
-		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true}
+	httpClient := &http.Client{Timeout: defaultTimeout}
+	base, ok := http.DefaultTransport.(*http.Transport)
+	if !ok && !verifySSL {
+		return nil, errors.New("verifySSL false needs http.DefaultTransport to be an *http.Transport: pass true, then give SetHTTPClient a client that does not verify")
 	}
-	return &Client{
-		key:  key,
-		host: host,
-		httpClient: &http.Client{
-			Timeout:   defaultTimeout,
-			Transport: transport,
-		},
-	}, nil
+	if ok {
+		transport := base.Clone()
+		// Clone copies the h2 it adds to NextProtos, but not the HTTP/2 handler.
+		if config := transport.TLSClientConfig; config != nil && transport.TLSNextProto == nil && slices.Contains(config.NextProtos, "h2") {
+			transport.ForceAttemptHTTP2 = true
+		}
+		if !verifySSL {
+			if transport.TLSClientConfig == nil {
+				transport.TLSClientConfig = &tls.Config{}
+			}
+			transport.TLSClientConfig.InsecureSkipVerify = true
+			transport.TLSClientConfig.VerifyPeerCertificate = nil
+			transport.TLSClientConfig.VerifyConnection = nil
+		}
+		httpClient.Transport = transport
+	}
+	return &Client{key: key, host: host, httpClient: httpClient}, nil
 }
 
 // APIKey returns the currently configured API key.

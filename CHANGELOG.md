@@ -13,6 +13,9 @@
 
 - `Scrape` with the method `HEAD`: a page that answers a 2xx other than 200 is a result, a header the page repeats has all
   its values, joined with `, `, and a scrape with a webhook has the status `QUEUED` until it runs.
+- `NewWithHost` no longer panics when `http.DefaultTransport` is not an `*http.Transport`: its client uses it, and
+  `verifySSL` false returns an error. `verifySSL` false keeps the rest of the TLS configuration of
+  `http.DefaultTransport`, and an `http.DefaultTransport` without `ForceAttemptHTTP2` reaches a host that speaks HTTP/2.
 
 ## 1.12.2 (2026-12-27)
 

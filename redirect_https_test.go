@@ -1,9 +1,14 @@
 package scrapfly
 
 import (
+	"context"
+	"crypto/tls"
 	"io"
+	"net"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -61,7 +66,7 @@ func (h *httpsHost) RoundTrip(req *http.Request) (*http.Response, error) {
 	}
 	h.seen = append(h.seen, req.Method+" "+req.URL.Scheme+" "+string(body))
 	resp := &http.Response{StatusCode: http.StatusOK, Header: http.Header{}, Body: http.NoBody, Request: req}
-	if req.URL.Scheme == "http" {
+	if req.URL.Scheme == "http" && h.redirect != 0 {
 		to := *req.URL
 		to.Scheme = "https"
 		resp.StatusCode = h.redirect
@@ -86,18 +91,19 @@ func TestScrapeHTTPSRedirect(t *testing.T) {
 		status   int
 		seen     string
 	}{
-		"head":             {scrapeHead, 308, page, nil, 302, "HEAD http |HEAD https "},
-		"head to host":     {scrapeHead, 308, "https://" + host + "/next", nil, 302, "HEAD http |HEAD https "},
-		"head 301":         {scrapeHead, 301, page, nil, 302, "HEAD http |HEAD https "},
-		"head no redirect": {scrapeHead, 308, "", nil, 200, "HEAD http |HEAD https "},
-		"get 301":          {scrapeProxified(HttpMethodGet, ""), 301, "", nil, 200, "GET http |GET https "},
-		"get body 301":     {scrapeProxified(HttpMethodGet, "a=b"), 301, "", nil, 301, "GET http a=b"},
-		"post":             {scrapeProxified(HttpMethodPost, "a=b"), 308, page, nil, 302, "POST http a=b|POST https a=b"},
-		"post 307":         {scrapeProxified(HttpMethodPost, "a=b"), 307, page, nil, 302, "POST http a=b|POST https a=b"},
-		"post to http":     {scrapeProxified(HttpMethodPost, "a=b"), 308, "http://" + host + "/scrape", nil, 302, "POST http a=b|POST https a=b"},
-		"post 301":         {scrapeProxified(HttpMethodPost, "a=b"), 301, page, nil, 301, "POST http a=b"},
-		"options 302":      {scrapeProxified(HttpMethodOptions, ""), 302, page, nil, 302, "OPTIONS http "},
-		"caller's check":   {scrapeHead, 308, page, noFollow, 308, "HEAD http "},
+		"head":                {scrapeHead, 308, page, nil, 302, "HEAD http |HEAD https "},
+		"head to host":        {scrapeHead, 308, "https://" + host + "/next", nil, 302, "HEAD http |HEAD https "},
+		"head 301":            {scrapeHead, 301, page, nil, 302, "HEAD http |HEAD https "},
+		"head no redirect":    {scrapeHead, 308, "", nil, 200, "HEAD http |HEAD https "},
+		"get 301":             {scrapeProxified(HttpMethodGet, ""), 301, "", nil, 200, "GET http |GET https "},
+		"get body 301":        {scrapeProxified(HttpMethodGet, "a=b"), 301, "", nil, 301, "GET http a=b"},
+		"post":                {scrapeProxified(HttpMethodPost, "a=b"), 308, page, nil, 302, "POST http a=b|POST https a=b"},
+		"post 307":            {scrapeProxified(HttpMethodPost, "a=b"), 307, page, nil, 302, "POST http a=b|POST https a=b"},
+		"post to http":        {scrapeProxified(HttpMethodPost, "a=b"), 308, "http://" + host + "/scrape", nil, 302, "POST http a=b|POST https a=b"},
+		"post not redirected": {scrapeProxified(HttpMethodPost, "a=b"), 0, "", nil, 200, "POST http a=b"},
+		"post 301":            {scrapeProxified(HttpMethodPost, "a=b"), 301, page, nil, 301, "POST http a=b"},
+		"options 302":         {scrapeProxified(HttpMethodOptions, ""), 302, page, nil, 302, "OPTIONS http "},
+		"caller's check":      {scrapeHead, 308, page, noFollow, 308, "HEAD http "},
 	} {
 		t.Run(name, func(t *testing.T) {
 			client, err := NewWithHost("__API_KEY__", "http://"+host, true)
@@ -118,9 +124,46 @@ func TestScrapeHTTPSRedirect(t *testing.T) {
 			if len(transport.seen) == 2 && location != tc.location {
 				t.Errorf("location %q, want %q", location, tc.location)
 			}
-			if len(transport.seen) == 1 && !strings.HasPrefix(location, "https://"+host+"/scrape?") {
+			if len(transport.seen) == 1 && tc.redirect != 0 && !strings.HasPrefix(location, "https://"+host+"/scrape?") {
 				t.Errorf("location %q, want the host's own", location)
 			}
 		})
+	}
+}
+
+// TestScrapeHTTPSRedirectKey: the key's header follows a scrape from http to https, and the key is in neither URL.
+func TestScrapeHTTPSRedirectKey(t *testing.T) {
+	const host = "api.web-scraping.dev"
+	var seen []string
+	record := func(scheme string, req *http.Request) {
+		seen = append(seen, scheme+" "+req.Method+" "+req.Header.Get("Authorization")+" "+req.URL.Query().Get("key"))
+	}
+	plain := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		record("http", req)
+		w.Header().Set("Location", "https://"+host+req.URL.RequestURI())
+		w.WriteHeader(http.StatusPermanentRedirect)
+	}))
+	t.Cleanup(plain.Close)
+	secure := httptest.NewTLSServer(http.HandlerFunc(func(_ http.ResponseWriter, req *http.Request) { record("https", req) }))
+	t.Cleanup(secure.Close)
+	servers := map[string]string{host + ":80": plain.Listener.Addr().String(), host + ":443": secure.Listener.Addr().String()}
+	client, err := NewWithHost("__API_KEY__", "http://"+host, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.SetHTTPClient(&http.Client{Transport: &http.Transport{
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			return new(net.Dialer).DialContext(ctx, network, servers[addr])
+		},
+	}})
+
+	status, _, err := scrapeHead(client)
+
+	if err != nil || status != http.StatusOK {
+		t.Fatalf("status %d, error %v", status, err)
+	}
+	if want := []string{"http HEAD Bearer __API_KEY__ ", "https HEAD Bearer __API_KEY__ "}; !slices.Equal(seen, want) {
+		t.Errorf("requests %q, want %q", seen, want)
 	}
 }
