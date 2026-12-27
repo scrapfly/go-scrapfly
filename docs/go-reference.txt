@@ -938,6 +938,10 @@ func NewWithHost(key, host string, verifySSL bool) (*Client, error)
       - verifySSL: Whether to verify SSL certificates (set to false only for
         testing)
 
+    It returns an error for verifySSL false when http.DefaultTransport is not an
+    *http.Transport: pass true, then give SetHTTPClient a client that does not
+    verify.
+
     Example:
 
         client, err := scrapfly.NewWithHost("YOUR_API_KEY", "https://api.web-scraping.dev", true)
@@ -1664,10 +1668,15 @@ func (c *Client) SetHTTPClient(httpClient *http.Client)
     CrawlsPromptAnswer and CrawlsExtract, with their single-crawl forms, 180s.
     A longer Timeout, or none, is kept for those calls too.
 
-    Its CheckRedirect is asked by every call but Scrape and ScrapeProxified,
-    which return the redirect of the scraped page.
+    Its CheckRedirect is asked for every redirect a call follows. Scrape and
+    ScrapeProxified follow only the host's own, from http to https, when it
+    keeps the method and the body, and return any other without asking.
 
     Passing nil is a no-op.
+
+    The API key is sent in the Authorization header when its Transport,
+    http.DefaultTransport if nil, is an *http.Transport, and in the query with
+    any other RoundTripper. A CheckRedirect must not replace that header.
 
     Example — install a RoundTripper that logs every request:
 
@@ -1687,7 +1696,7 @@ func (c *Client) StartCrawl(config *CrawlerConfig) (*CrawlerStartResponse, error
 
     This corresponds to `POST /crawl`. The config is serialized as a JSON body
     (not URL query params like Scrape) because the Crawler API takes a richer
-    structured config. The API key is still sent via the `key` query parameter.
+    structured config.
 
     The request is sent once, with no retry.
 
