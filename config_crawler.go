@@ -136,8 +136,12 @@ type CrawlerConfig struct {
 	CacheClear bool
 
 	// Content extraction.
-	ContentFormats  []CrawlerContentFormat `validate:"enum"`
-	ExtractionRules map[string]interface{}
+	ContentFormats []CrawlerContentFormat `validate:"enum"`
+
+	// Extraction rules by path pattern: set one of the two fields. A map keeps no order.
+	// Use OrderedExtractionRules when patterns overlap: its rules are sent in the order given.
+	ExtractionRules        map[string]interface{} `exclusive:"extraction_rules"`
+	OrderedExtractionRules CrawlerExtractionRules `exclusive:"extraction_rules"`
 
 	// Search index built while the crawl runs. Query it with CrawlSearch /
 	// CrawlPrompt once the index reaches READY.
@@ -304,6 +308,9 @@ func (c *CrawlerConfig) buildBodyMap() map[string]interface{} {
 	if len(c.ExtractionRules) > 0 {
 		body["extraction_rules"] = c.ExtractionRules
 	}
+	if len(c.OrderedExtractionRules) > 0 {
+		body["extraction_rules"] = c.OrderedExtractionRules
+	}
 	if c.Search {
 		body["search"] = true
 	}
@@ -355,6 +362,9 @@ func (c *CrawlerConfig) toJSONBody() ([]byte, error) {
 	if err := c.validateBounds(); err != nil {
 		return nil, err
 	}
+	if err := c.OrderedExtractionRules.validatePatterns(); err != nil {
+		return nil, err
+	}
 
 	body := c.buildBodyMap()
 	if len(c.URLList) > 0 {
@@ -379,6 +389,9 @@ func (c *CrawlerConfig) toMultipartBody() ([]byte, string, error) {
 		return nil, "", fmt.Errorf("%w: %w", ErrCrawlerConfig, err)
 	}
 	if err := c.validateBounds(); err != nil {
+		return nil, "", err
+	}
+	if err := c.OrderedExtractionRules.validatePatterns(); err != nil {
 		return nil, "", err
 	}
 	if len(c.URLList) == 0 {

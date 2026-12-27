@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `CrawlerConfig.OrderedExtractionRules` sends the extraction rules of a crawl in the order of the list, where the map
+  `ExtractionRules` sends them sorted by pattern. The two cannot be set together. `CrawlerExtractionRules` reads the
+  JSON object of the rules in its order too.
+
 ## 1.13.0 (2026-12-27)
 
 ### Changed

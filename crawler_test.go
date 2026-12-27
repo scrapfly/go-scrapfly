@@ -46,7 +46,7 @@ func TestCrawlerConfig_MinimalConfigOnlyHasURL(t *testing.T) {
 	// the feature on, the second is a key the API does not know.
 	forbidden := []string{
 		"respect_robots_txt", "follow_internal_subdomains", "page_limit",
-		"max_depth", "cache", "asp", "unblocker", "user_agent",
+		"max_depth", "cache", "asp", "unblocker", "user_agent", "extraction_rules",
 	}
 	for _, key := range forbidden {
 		if _, ok := decoded[key]; ok {
