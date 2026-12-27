@@ -1664,8 +1664,9 @@ func (c *Client) SetHTTPClient(httpClient *http.Client)
     CrawlsPromptAnswer and CrawlsExtract, with their single-crawl forms, 180s.
     A longer Timeout, or none, is kept for those calls too.
 
-    Its CheckRedirect is asked by every call but Scrape and ScrapeProxified,
-    which return the redirect of the scraped page.
+    Its CheckRedirect is asked for every redirect a call follows. Scrape and
+    ScrapeProxified follow only the host's own, from http to https, and return
+    the redirect of the scraped page without asking.
 
     Passing nil is a no-op.
 
