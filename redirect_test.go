@@ -152,8 +152,8 @@ func TestScrapeRedirectWithCallerClient(t *testing.T) {
 	}
 }
 
-// TestScrapeStatus: a HEAD scrape has the page's own 3xx as its result, any other scrape needs a 200. Each is sent once,
-// whatever the Location.
+// TestScrapeStatus: a HEAD scrape has the page's own 2xx or 3xx as its result, any other scrape needs a 200. Each is
+// sent once, whatever the Location.
 func TestScrapeStatus(t *testing.T) {
 	for _, tc := range []struct {
 		method   HttpMethod
@@ -161,6 +161,7 @@ func TestScrapeStatus(t *testing.T) {
 		location string
 		result   bool
 	}{
+		{HttpMethodHead, 204, "", true},
 		{HttpMethodHead, 302, "/a%zz", true},
 		{HttpMethodHead, 308, "", true},
 		{HttpMethodHead, 404, "", false},

@@ -47,8 +47,8 @@ func TestScrapeHeadNamesItsLogFromTheResponseHeaders(t *testing.T) {
 					t.Fatalf("scrape: %v", err)
 				}
 				gotUUID, gotLogURL = result.UUID, result.Result.LogURL
-				if result.Result.ResponseHeaders["x-fixture"] != "upstream" || result.Config.Method != "HEAD" {
-					t.Errorf("response headers %v, config method %q: the HEAD result lost what it carried before", result.Result.ResponseHeaders, result.Config.Method)
+				if result.Result.Status != "DONE" || result.Result.ResponseHeaders["x-fixture"] != "upstream" || result.Config.Method != "HEAD" {
+					t.Errorf("status %s, response headers %v, config method %q: the HEAD result lost what it carried before", result.Result.Status, result.Result.ResponseHeaders, result.Config.Method)
 				}
 			} else {
 				var apiErr *APIError
@@ -65,6 +65,43 @@ func TestScrapeHeadNamesItsLogFromTheResponseHeaders(t *testing.T) {
 
 			if gotUUID != tc.wantUUID || gotLogURL != tc.wantLogURL {
 				t.Errorf("uuid = %q, log url = %q, want %q and %q", gotUUID, gotLogURL, tc.wantUUID, tc.wantLogURL)
+			}
+		})
+	}
+}
+
+// TestScrapeHeadWebhook: a scrape with a webhook is queued when a 200 names no log; every value of a repeated header is kept.
+func TestScrapeHeadWebhook(t *testing.T) {
+	for name, row := range map[string]struct {
+		code   int
+		log    string
+		status string
+		want   int
+	}{
+		"queued":   {code: http.StatusOK, status: "QUEUED"},
+		"done":     {code: http.StatusOK, log: "01HEAD", status: "DONE", want: http.StatusOK},
+		"redirect": {code: http.StatusFound, status: "DONE", want: http.StatusFound},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client := newTestClient(t, func(w http.ResponseWriter, _ *http.Request) {
+				w.Header()["Set-Cookie"] = []string{"a=1", "b=2"}
+				if row.log != "" {
+					w.Header().Set("X-Scrapfly-Log", row.log)
+				}
+				w.WriteHeader(row.code)
+			})
+
+			result, err := client.Scrape(&ScrapeConfig{URL: "https://web-scraping.dev/", Method: HttpMethodHead, Webhook: "my-webhook"})
+
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := result.Result
+			if got.Status != row.status || got.Success != (row.status == "DONE") || got.StatusCode != row.want || result.UUID != row.log {
+				t.Errorf("status %s, success %t, code %d, uuid %q, want %+v", got.Status, got.Success, got.StatusCode, result.UUID, row)
+			}
+			if got.ResponseHeaders["set-cookie"] != "a=1, b=2" {
+				t.Errorf("set-cookie %v, want both", got.ResponseHeaders["set-cookie"])
 			}
 		})
 	}

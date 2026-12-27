@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `Scrape` with the method `HEAD`: a page that answers a 2xx other than 200 is a result, a header the page repeats has all
+  its values, joined with `, `, and a scrape with a webhook has the status `QUEUED` until it runs.
+
 ## 1.12.1 (2026-12-27)
 
 ### Fixed

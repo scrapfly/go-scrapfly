@@ -264,9 +264,9 @@ func (c *Client) Scrape(config *ScrapeConfig) (*ScrapeResult, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to read response body: %w", err)
 	}
-	// The API answers a HEAD scrape with the page's own status: a redirect is a result.
-	redirected := method == http.MethodHead && resp.StatusCode >= 300 && resp.StatusCode < 400
-	if resp.StatusCode != http.StatusOK && !redirected {
+	// The API answers a HEAD scrape with the page's own status: a 204 or a redirect is a result.
+	headResult := method == http.MethodHead && resp.StatusCode >= 200 && resp.StatusCode < 400
+	if resp.StatusCode != http.StatusOK && !headResult {
 		err := c.handleAPIErrorResponse(resp, bodyBytes)
 		var apiErr *APIError
 		if errors.As(err, &apiErr) {
@@ -281,11 +281,16 @@ func (c *Client) Scrape(config *ScrapeConfig) (*ScrapeResult, error) {
 	if method == "HEAD" {
 		respHeaders := make(map[string]interface{})
 		for k, v := range resp.Header {
-			if len(v) > 0 {
-				respHeaders[strings.ToLower(k)] = v[0]
-			}
+			respHeaders[strings.ToLower(k)] = strings.Join(v, ", ")
 		}
 		uuid, logURL := scrapeLogOf(resp.Header)
+		// QUEUED: a scrape with a webhook, whose answer names no log: it has not run yet.
+		if config.Webhook != "" && resp.StatusCode == http.StatusOK && uuid == "" {
+			return &ScrapeResult{
+				Result: ResultData{Format: "text", Status: "QUEUED", ResponseHeaders: respHeaders},
+				Config: ConfigData{URL: config.URL, Method: "HEAD"},
+			}, nil
+		}
 		return &ScrapeResult{
 			UUID: uuid,
 			Result: ResultData{
