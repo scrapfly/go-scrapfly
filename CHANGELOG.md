@@ -14,6 +14,13 @@
 - `Scrape` with the method `HEAD`: a page that answers a 2xx other than 200 is a result, a header the page repeats has all
   its values, joined with `, `, and a scrape with a webhook has the status `QUEUED` until it runs.
 
+## 1.12.2 (2026-12-27)
+
+### Fixed
+
+- `Scrape` and `ScrapeProxified` follow the redirect of an `http://` host to the same address in `https://` again. A
+  redirect to any other address is returned: give `NewWithHost` the final host.
+
 ## 1.12.1 (2026-12-27)
 
 ### Fixed
