@@ -1664,6 +1664,9 @@ func (c *Client) SetHTTPClient(httpClient *http.Client)
     CrawlsPromptAnswer and CrawlsExtract, with their single-crawl forms, 180s.
     A longer Timeout, or none, is kept for those calls too.
 
+    Its CheckRedirect is asked by every call but Scrape and ScrapeProxified,
+    which return the redirect of the scraped page.
+
     Passing nil is a no-op.
 
     Example — install a RoundTripper that logs every request:
@@ -3687,7 +3690,8 @@ type Schedule struct {
 }
 
 type ScheduleEnd struct {
-	Type  string  `json:"type"` // "date" | "count"
+	Type string `json:"type"` // "date" | "count"
+	// Date is 2027-01-31, or RFC 3339 with its zone, 2027-01-31T09:00:00Z.
 	Date  *string `json:"date,omitempty"`
 	Count *int    `json:"count,omitempty"`
 }
