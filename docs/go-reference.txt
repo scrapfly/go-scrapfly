@@ -2472,8 +2472,12 @@ type CrawlerConfig struct {
 	CacheClear bool
 
 	// Content extraction.
-	ContentFormats  []CrawlerContentFormat `validate:"enum"`
-	ExtractionRules map[string]interface{}
+	ContentFormats []CrawlerContentFormat `validate:"enum"`
+
+	// Extraction rules by path pattern: set one of the two fields. A map keeps no order.
+	// Use OrderedExtractionRules when patterns overlap: its rules are sent in the order given.
+	ExtractionRules        map[string]interface{} `exclusive:"extraction_rules"`
+	OrderedExtractionRules CrawlerExtractionRules `exclusive:"extraction_rules"`
 
 	// Search index built while the crawl runs. Query it with CrawlSearch /
 	// CrawlPrompt once the index reaches READY.
@@ -2598,6 +2602,26 @@ type CrawlerExtractResponse struct {
 
 func (r *CrawlerExtractResponse) Decode(v interface{}) error
     Decode unmarshals Data into v.
+
+type CrawlerExtractionRule struct {
+	// Pattern is matched on the path of a page, e.g. "/products/*".
+	Pattern string
+	// Rule is the value of the pattern, e.g. map[string]string{"type": "model", "value": "product"}.
+	Rule interface{}
+}
+    CrawlerExtractionRule is the extraction rule of the pages whose path matches
+    a pattern.
+
+type CrawlerExtractionRules []CrawlerExtractionRule
+    CrawlerExtractionRules is a list of extraction rules. In JSON it is one
+    object, whose patterns keep the order of the list.
+
+func (r CrawlerExtractionRules) MarshalJSON() ([]byte, error)
+    MarshalJSON writes the rules as an object, in the order of the list.
+
+func (r *CrawlerExtractionRules) UnmarshalJSON(data []byte) error
+    UnmarshalJSON reads the rules of an object, in the order they are written.
+    A pattern written twice keeps its first place and its last rule.
 
 type CrawlerLifecycleWebhook struct {
 	Event   CrawlerWebhookEvent `json:"event"`
