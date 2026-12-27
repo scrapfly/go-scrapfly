@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `Scrape` and `ScrapeProxified` return the redirect of a scraped page instead of following it: a `HEAD` scrape has the
+  page's 3xx in `Result.StatusCode`, a proxified one its 3xx and `Location`.
+
 ## 1.12.0 (2026-12-25)
 
 ### Added

@@ -29,10 +29,61 @@ func (c *Client) do(req *http.Request) (*http.Response, error) {
 // *url.Error net/http returns prints the request URL, query included, and the
 // key rides in the query.
 func doWithoutKey(client *http.Client, req *http.Request) (*http.Response, error) {
-	resp, err := client.Do(req)
+	resp, err := withoutReferer(client).Do(req)
 	var urlErr *url.Error
 	if errors.As(err, &urlErr) {
 		urlErr.URL = withoutKey(urlErr.URL)
+	}
+	return resp, err
+}
+
+// maxRedirects is net/http's own limit.
+const maxRedirects = 10
+
+// withoutReferer returns client with no Referer on the redirects it follows.
+func withoutReferer(client *http.Client) *http.Client {
+	bare := *client
+	bare.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		req.Header.Del("Referer")
+		if client.CheckRedirect != nil {
+			return client.CheckRedirect(req, via)
+		}
+		if len(via) >= maxRedirects {
+			return fmt.Errorf("stopped after %d redirects", maxRedirects)
+		}
+		return nil
+	}
+	return &bare
+}
+
+// returnRedirect has send use c's HTTP client with the redirect of a scraped page returned as it is.
+func (c *Client) returnRedirect(send func(*http.Client) (*http.Response, error)) (*http.Response, error) {
+	client := *c.httpClient
+	keeper := &locationKeeper{base: client.Transport}
+	if keeper.base == nil {
+		keeper.base = http.DefaultTransport
+	}
+	client.Transport = keeper
+	resp, err := send(&client)
+	if err == nil && keeper.location != nil {
+		resp.Header["Location"] = keeper.location
+	}
+	return resp, err
+}
+
+// locationKeeper holds the Location of the last response back from http.Client, which returns a response without one.
+// CheckRedirect alone is not enough: http.Client parses the Location before it asks, and fails on a malformed one.
+type locationKeeper struct {
+	base     http.RoundTripper
+	location []string
+}
+
+func (k *locationKeeper) RoundTrip(req *http.Request) (*http.Response, error) {
+	resp, err := k.base.RoundTrip(req)
+	k.location = nil
+	if err == nil {
+		k.location = resp.Header["Location"]
+		resp.Header.Del("Location")
 	}
 	return resp, err
 }

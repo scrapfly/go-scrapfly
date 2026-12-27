@@ -55,6 +55,9 @@ func (c *Client) SetCloudBrowserHost(host string) {
 // and CrawlsExtract, with their single-crawl forms, 180s. A longer Timeout, or
 // none, is kept for those calls too.
 //
+// Its CheckRedirect is asked by every call but Scrape and ScrapeProxified,
+// which return the redirect of the scraped page.
+//
 // Passing nil is a no-op.
 //
 // Example — install a RoundTripper that logs every request:
@@ -249,7 +252,9 @@ func (c *Client) Scrape(config *ScrapeConfig) (*ScrapeResult, error) {
 	req.Header.Set("User-Agent", sdkUserAgent)
 	req.Header.Set("Accept", "application/json")
 
-	resp, err := fetchWithRetry(c.httpClient, req, defaultRetries, defaultDelay)
+	resp, err := c.returnRedirect(func(client *http.Client) (*http.Response, error) {
+		return fetchWithRetry(client, req, defaultRetries, defaultDelay)
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -259,7 +264,9 @@ func (c *Client) Scrape(config *ScrapeConfig) (*ScrapeResult, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to read response body: %w", err)
 	}
-	if resp.StatusCode != http.StatusOK {
+	// The API answers a HEAD scrape with the page's own status: a redirect is a result.
+	redirected := method == http.MethodHead && resp.StatusCode >= 300 && resp.StatusCode < 400
+	if resp.StatusCode != http.StatusOK && !redirected {
 		err := c.handleAPIErrorResponse(resp, bodyBytes)
 		var apiErr *APIError
 		if errors.As(err, &apiErr) {
@@ -476,7 +483,9 @@ func (c *Client) ScrapeProxified(config *ScrapeConfig) (*http.Response, error) {
 	}
 	req.Header.Set("User-Agent", sdkUserAgent)
 
-	resp, err := c.do(req)
+	resp, err := c.returnRedirect(func(client *http.Client) (*http.Response, error) {
+		return doWithoutKey(client, req)
+	})
 	if err != nil {
 		return nil, err
 	}
