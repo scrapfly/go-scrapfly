@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `Scrape` and `ScrapeProxified` follow the redirect of an `http://` host to the same address in `https://` again. A
+  redirect to any other address is returned: give `NewWithHost` the final host.
+
 ## 1.12.1 (2026-12-27)
 
 ### Fixed

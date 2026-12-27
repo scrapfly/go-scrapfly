@@ -56,7 +56,8 @@ func withoutReferer(client *http.Client) *http.Client {
 	return &bare
 }
 
-// returnRedirect has send use c's HTTP client with the redirect of a scraped page returned as it is.
+// returnRedirect has send use c's HTTP client with the redirect of a scraped page returned as it is. The host's own, from
+// http to https, is followed.
 func (c *Client) returnRedirect(send func(*http.Client) (*http.Response, error)) (*http.Response, error) {
 	client := *c.httpClient
 	keeper := &locationKeeper{base: client.Transport}
@@ -71,7 +72,8 @@ func (c *Client) returnRedirect(send func(*http.Client) (*http.Response, error))
 	return resp, err
 }
 
-// locationKeeper holds the Location of the last response back from http.Client, which returns a response without one.
+// locationKeeper holds the Location of the last response back from http.Client, which returns a response without one,
+// unless it is the address asked in https and http.Client sends the same request there.
 // CheckRedirect alone is not enough: http.Client parses the Location before it asks, and fails on a malformed one.
 type locationKeeper struct {
 	base     http.RoundTripper
@@ -83,9 +85,39 @@ func (k *locationKeeper) RoundTrip(req *http.Request) (*http.Response, error) {
 	k.location = nil
 	if err == nil {
 		k.location = resp.Header["Location"]
-		resp.Header.Del("Location")
+		if !isHTTPSUpgrade(req.URL, resp.Header.Get("Location")) || !keepsRequest(resp.StatusCode, req) {
+			resp.Header.Del("Location")
+		}
 	}
 	return resp, err
+}
+
+// keepsRequest reports whether http.Client follows a redirect of status with the method and the body of req: on any
+// status but 307 and 308 it drops the body, and turns every method but GET and HEAD into GET.
+func keepsRequest(status int, req *http.Request) bool {
+	if status == http.StatusTemporaryRedirect || status == http.StatusPermanentRedirect {
+		return true
+	}
+	return (req.Method == http.MethodGet || req.Method == http.MethodHead) && req.ContentLength == 0
+}
+
+// isHTTPSUpgrade reports whether location is asked, an http address on the standard port, with https and nothing else
+// changed.
+func isHTTPSUpgrade(asked *url.URL, location string) bool {
+	to, err := url.Parse(location)
+	if err != nil || asked.Scheme != "http" || to.Scheme != "https" {
+		return false
+	}
+	if port := asked.Port(); port != "" && port != "80" {
+		return false
+	}
+	if port := to.Port(); port != "" && port != "443" {
+		return false
+	}
+	if to.User != nil || to.Fragment != "" || !strings.EqualFold(to.Hostname(), asked.Hostname()) {
+		return false
+	}
+	return to.EscapedPath() == asked.EscapedPath() && to.RawQuery == asked.RawQuery
 }
 
 // withoutKey returns rawURL with the value of its key parameter masked.

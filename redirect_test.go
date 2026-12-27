@@ -45,33 +45,39 @@ func redirectServers(t *testing.T, tls bool) (client *Client, requests, referred
 	return client, requests, referred
 }
 
+// scrapeHead returns the status and the Location that a HEAD scrape ends on.
+func scrapeHead(c *Client) (int, string, error) {
+	result, err := c.Scrape(&ScrapeConfig{URL: "https://web-scraping.dev/", Method: HttpMethodHead})
+	if err != nil {
+		return 0, "", err
+	}
+	location, _ := result.Result.ResponseHeaders["location"].(string)
+	return result.Result.StatusCode, location, nil
+}
+
+// scrapeProxified returns a call for the status and the Location that a proxified scrape ends on.
+func scrapeProxified(method HttpMethod, body string) func(*Client) (int, string, error) {
+	return func(c *Client) (int, string, error) {
+		resp, err := c.ScrapeProxified(&ScrapeConfig{URL: "https://web-scraping.dev/", Method: method, Body: body})
+		if err != nil {
+			return 0, "", err
+		}
+		return resp.StatusCode, resp.Header.Get("Location"), resp.Body.Close()
+	}
+}
+
 // TestScrapeRedirect: the redirect of the scraped page is the answer, and its address is not requested.
 func TestScrapeRedirect(t *testing.T) {
 	calls := []struct {
 		name string
-		call func(*Client) (int, error)
-	}{
-		{"head", func(c *Client) (int, error) {
-			result, err := c.Scrape(&ScrapeConfig{URL: "https://web-scraping.dev/", Method: "HEAD"})
-			if err != nil {
-				return 0, err
-			}
-			return result.Result.StatusCode, nil
-		}},
-		{"proxified", func(c *Client) (int, error) {
-			resp, err := c.ScrapeProxified(&ScrapeConfig{URL: "https://web-scraping.dev/"})
-			if err != nil {
-				return 0, err
-			}
-			return resp.StatusCode, resp.Body.Close()
-		}},
-	}
+		call func(*Client) (int, string, error)
+	}{{"head", scrapeHead}, {"proxified", scrapeProxified(HttpMethodPost, "a=b")}}
 	for scheme, tls := range map[string]bool{"http": false, "https": true} {
 		for _, tc := range calls {
 			t.Run(scheme+" "+tc.name, func(t *testing.T) {
 				client, requests, referred := redirectServers(t, tls)
 
-				status, err := tc.call(client)
+				status, _, err := tc.call(client)
 
 				if err != nil || status != http.StatusFound {
 					t.Errorf("status %d, error %v, want 302", status, err)
@@ -125,7 +131,7 @@ func TestRedirectLimit(t *testing.T) {
 	}
 }
 
-// TestScrapeRedirectWithCallerClient: a client given to SetHTTPClient follows no redirect of a scrape either, and is
+// TestScrapeRedirectWithCallerClient: a client given to SetHTTPClient follows no redirect of the scraped page either, and is
 // left as the caller made it.
 func TestScrapeRedirectWithCallerClient(t *testing.T) {
 	client, requests, referred := redirectServers(t, false)
