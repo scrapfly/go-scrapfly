@@ -7,8 +7,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/scrapfly/go-scrapfly"
-	js_scenario "github.com/scrapfly/go-scrapfly/scenario"
+	"github.com/scrapfly/go-scrapfly/v2"
+	js_scenario "github.com/scrapfly/go-scrapfly/v2/scenario"
 )
 
 // getAccount demonstrates fetching account information

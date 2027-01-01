@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	js_scenario "github.com/scrapfly/go-scrapfly/scenario"
+	js_scenario "github.com/scrapfly/go-scrapfly/v2/scenario"
 )
 
 // ScrapeConfig configures a web scraping request to the Scrapfly API.

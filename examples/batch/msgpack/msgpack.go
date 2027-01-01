@@ -11,7 +11,7 @@ import (
 	"log"
 	"os"
 
-	scrapfly "github.com/scrapfly/go-scrapfly"
+	scrapfly "github.com/scrapfly/go-scrapfly/v2"
 )
 
 func main() {

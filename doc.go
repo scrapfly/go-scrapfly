@@ -17,7 +17,7 @@
 //
 // # Installation
 //
-//	go get github.com/scrapfly/go-scrapfly
+//	go get github.com/scrapfly/go-scrapfly/v2
 //
 // # Quick Start
 //
@@ -28,7 +28,7 @@
 //	import (
 //	    "fmt"
 //	    "log"
-//	    "github.com/scrapfly/go-scrapfly"
+//	    "github.com/scrapfly/go-scrapfly/v2"
 //	)
 //
 //	func main() {

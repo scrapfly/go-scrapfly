@@ -1,6 +1,6 @@
 # Scrapfly Go SDK
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/scrapfly/go-scrapfly.svg)](https://pkg.go.dev/github.com/scrapfly/go-scrapfly)
+[![Go Reference](https://pkg.go.dev/badge/github.com/scrapfly/go-scrapfly/v2.svg)](https://pkg.go.dev/github.com/scrapfly/go-scrapfly/v2)
 
 Go SDK for [Scrapfly.io](https://scrapfly.io/) web scraping API.
 
@@ -15,7 +15,7 @@ For web scraping guides see [our blog](https://scrapfly.io/blog/) and [#scrapegu
 ## Installation
 
 ```bash
-go get github.com/scrapfly/go-scrapfly
+go get github.com/scrapfly/go-scrapfly/v2
 ```
 
 ## Quick Intro
@@ -31,7 +31,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/scrapfly/go-scrapfly"
+	"github.com/scrapfly/go-scrapfly/v2"
 )
 
 func main() {

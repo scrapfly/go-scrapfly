@@ -1,11 +1,8 @@
-module github.com/scrapfly/go-scrapfly
+module github.com/scrapfly/go-scrapfly/v2
 
 go 1.24.0
 
 toolchain go1.24.7
-
-// Documents proxy pool names the API does not accept.
-retract v1.7.0
 
 require (
 	github.com/PuerkitoBio/goquery v1.11.0

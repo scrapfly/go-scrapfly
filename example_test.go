@@ -11,8 +11,8 @@ import (
 	"log"
 	"os"
 
-	"github.com/scrapfly/go-scrapfly"
-	js_scenario "github.com/scrapfly/go-scrapfly/scenario"
+	"github.com/scrapfly/go-scrapfly/v2"
+	js_scenario "github.com/scrapfly/go-scrapfly/v2/scenario"
 )
 
 // getApiKey falls back to a placeholder instead of exiting: log.Fatalf here would
