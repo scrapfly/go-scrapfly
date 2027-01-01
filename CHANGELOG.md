@@ -1,15 +1,25 @@
 # Changelog
 
-## Unreleased
+## 2.0.0 (2027-01-01)
+
+### Breaking changes
+
+- **The module path is `github.com/scrapfly/go-scrapfly/v2`.** The name of the package stays `scrapfly`.
+  To do: run `go get github.com/scrapfly/go-scrapfly/v2`, and add `/v2` to your imports:
+  `github.com/scrapfly/go-scrapfly/v2` and `github.com/scrapfly/go-scrapfly/v2/scenario`. Then run `go mod tidy`.
+- **`Scrape`, `Screenshot`, `Extract` and `CrawlsSearch` are sent again only when the connection was never made.** They
+  were sent up to 3 times after a 5xx answer or a dropped connection too, so one call could be charged twice. A 5xx now
+  returns at once, as an `*APIError` with the API's own message and code.
+  To do: a passing 5xx or a dropped connection that the SDK hid is now returned to you. Send the call again where a
+  second one does no harm.
+
+  Over HTTP/1.1, Go's `net/http` may itself send the `GET` of `Scrape` or `Screenshot` once more when a reused
+  connection drops before the answer. Over HTTP/2, which the default client asks for, it does not.
 
 ### Changed
 
-- `Scrape`, `Screenshot`, `Extract` and `CrawlsSearch` are sent again only when the connection was never made. They were
-  sent up to 3 times after a 5xx answer or a dropped connection too, so one call could be charged twice. A 5xx now
-  returns at once, as an `*APIError` with the API's own message and code. Over HTTP/1.1, Go's `net/http` may itself send
-  the `GET` of `Scrape` or `Screenshot` once more when a reused connection drops before the answer. Over HTTP/2, which the
-  default client asks for, it does not.
-- An error of the crawler wraps the `*APIError` of the answer beside `ErrCrawlerFailed`.
+- An error of the crawler wraps the `*APIError` of the answer beside `ErrCrawlerFailed`: `errors.As` finds its code and
+  its status.
 
 ## 1.14.0 (2026-12-27)
 

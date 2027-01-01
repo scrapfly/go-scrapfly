@@ -1,4 +1,4 @@
-package scrapfly // import "github.com/scrapfly/go-scrapfly"
+package scrapfly // import "github.com/scrapfly/go-scrapfly/v2"
 
 Package scrapfly provides a Go SDK for the Scrapfly.io web scraping API.
 
@@ -20,7 +20,7 @@ scraping tasks.
 
 # Installation
 
-    go get github.com/scrapfly/go-scrapfly
+    go get github.com/scrapfly/go-scrapfly/v2
 
 # Quick Start
 
@@ -31,7 +31,7 @@ Create a client and perform a simple scrape:
     import (
         "fmt"
         "log"
-        "github.com/scrapfly/go-scrapfly"
+        "github.com/scrapfly/go-scrapfly/v2"
     )
 
     func main() {
@@ -1557,6 +1557,11 @@ func (c *Client) Scrape(config *ScrapeConfig) (*ScrapeResult, error)
       - Screenshot capture
       - Data extraction
 
+    The request is sent again only when the connection was never made. Over
+    HTTP/1.1, net/http may itself send a GET once more when a reused connection
+    drops before the answer, and the call can be charged twice. Over HTTP/2 it
+    does not.
+
     Example:
 
         config := &scrapfly.ScrapeConfig{
@@ -1633,6 +1638,11 @@ func (c *Client) Screenshot(config *ScreenshotConfig) (*ScreenshotResult, error)
       - Custom resolution
       - Dark mode
       - Banner blocking
+
+    The request is sent again only when the connection was never made. Over
+    HTTP/1.1, net/http may itself send a GET once more when a reused connection
+    drops before the answer, and the call can be charged twice. Over HTTP/2 it
+    does not.
 
     Example:
 
@@ -4408,7 +4418,7 @@ JSON, binary, etc.) instead of Scrapfly's JSON envelope. In a batch,
 proxified parts surface as an *http.Response on BatchResult.ProxifiedResponse;
 normal parts surface as *ScrapeResult on BatchResult.Result.
 
-package js_scenario // import "github.com/scrapfly/go-scrapfly/scenario"
+package js_scenario // import "github.com/scrapfly/go-scrapfly/v2/scenario"
 
 Package scenario provides a fluent builder for creating Scrapfly API JS
 Scenarios.
