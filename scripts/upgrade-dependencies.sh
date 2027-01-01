@@ -29,7 +29,19 @@ while read -r mod current; do
   done
 done <<< "$modules"
 
-if [ ${#targets[@]} -gt 0 ]; then
-  go get "${targets[@]}"
-fi
+# go get refuses a release older than the version another module requires: that module is left to the requirement.
+while [ ${#targets[@]} -gt 0 ]; do
+  if out=$(go get "${targets[@]}" 2>&1); then
+    printf '%s\n' "$out"
+    break
+  fi
+  printf '%s\n' "$out" >&2
+  older=$(printf '%s\n' "$out" | sed -n 's/^go: .* requires .*, not \([^ ]*\)$/\1/p')
+  kept=()
+  for target in "${targets[@]}"; do
+    grep -qxF -- "$target" <<< "$older" || kept+=("$target")
+  done
+  [ ${#kept[@]} -lt ${#targets[@]} ] || exit 1
+  targets=("${kept[@]}")
+done
 go mod tidy
